@@ -2,7 +2,7 @@
 # Generated from the prose tables; regenerate whenever the prose changes.
 schema: threat-model-sidecar/v2
 project: pointsman-demo-roads
-prose_version: threat-model.md@sha256:463a1eaf9375303586e7567ccf613b591b289de16fcfabb55f078c5410d19005
+prose_version: threat-model.md@sha256:e87ed9cf3789db1ce7e6dce59d4169b949b80f79647756fb22c61bceb929d985
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -431,7 +431,8 @@ contract_dimensions:
 - component: demo-api
   dimension: x-published-text
   status: disclaimed
-  conditions: every report is public on the API and the page; in production its text is the repository's own
+  conditions: every report is public on the API and the page; in production a visitor's report carries the repository's own
+    text, and a tenant writer's report any text, which can also reach a public issue (D-BROKER-TENANT-WRITERS)
   property_id: D-REPORTS-PUBLIC
   provenance:
     kind: maintainer
@@ -1314,7 +1315,8 @@ properties_claimed:
   tier: security-critical
   conditions: a slash command is acted on only when the delivery is a new comment, not from a bot, on an open issue (not a
     pull request) with the demo label, whose author's author_association is OWNER, MEMBER or COLLABORATOR, and only for an
-    issue the demo opened in the last two days. Anyone else gets at most one reply per issue and day
+    issue whose KV record the demo wrote in the last two days (when it opened the issue, or at a reviewer's last correction,
+    which writes the record again). Anyone else gets at most one reply per issue and day
   violation_symptoms:
   - integrity-bypass
   provenance:
@@ -1476,8 +1478,9 @@ properties_claimed:
   conditions: 'every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues
     are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while
     the rest goes on, except a Task whose delete fails: the report is deleted anyway, and the Task is not found again; and
-    an issue whose closing keeps failing is tried again only until its KV record expires, two days after the issue was opened.
-    Walks along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile'
+    an issue whose closing keeps failing is tried again only until its KV record expires, two days after the record was last
+    written (when the issue was opened, or at a reviewer''s last correction). Walks along replaced Decision entities stop
+    after 50; a run reads at most 5000 reports and 10 pages of reviews per profile'
   violation_symptoms:
   - x-data-retained
   provenance:
@@ -1517,8 +1520,9 @@ properties_disclaimed:
   - demo-api
   - demo-page
   conditions: 'secrecy of reports: every report, its location, answers and NGSI-LD data are public on /api/* and on the page.
-    Boundary: demo-api, demo-page; in production the texts are the repository''s own prepared texts, so moderation of visitors''
-    text does not arise; with free text on (development only) it would be shown unmoderated. Basis: stated'
+    Boundary: demo-api, demo-page; in production a visitor''s report carries one of the repository''s prepared texts, so moderation
+    of visitors'' text does not arise, while a tenant writer can store any text (D-BROKER-TENANT-WRITERS); with free text
+    on (development only) it would be shown unmoderated. Basis: stated'
   tier: correctness-only
   false_friend: false
   provenance:
@@ -1608,7 +1612,8 @@ properties_disclaimed:
   - demo-github
   - demo-cleanup
   conditions: 'deletion of issues: the cleanup closes them, and their text and comments stay public on GitHub. Boundary: demo-cleanup,
-    demo-github; prepared texts only. Basis: stated'
+    demo-github; the repository''s prepared texts, or any text a tenant writer marked as prepared (D-BROKER-TENANT-WRITERS).
+    Basis: stated'
   tier: correctness-only
   false_friend: false
   provenance:
@@ -1618,9 +1623,10 @@ properties_disclaimed:
   components:
   - demo-api
   - demo-cleanup
-  conditions: 'deletion of copies outside the broker and KV: messages in the dead-letter queue up to its retention, platform
-    request logs, work orders from scripts/work-order.mjs, a Task whose delete failed once, an issue that GitHub refused to
-    close until its KV record expired, and the visitor counters for two days. Boundary: demo-cleanup, demo-api. Basis: stated'
+  conditions: 'deletion of everything the hourly run misses. Outside the broker and KV: messages in the dead-letter queue
+    up to its retention, platform request logs, work orders from scripts/work-order.mjs, an issue that GitHub refused to close
+    until its KV record expired, and the visitor counters for two days. In the broker: a Task whose delete failed once, which
+    stays there. Boundary: demo-cleanup, demo-api. Basis: stated'
   tier: correctness-only
   false_friend: false
   provenance:

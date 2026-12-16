@@ -423,7 +423,7 @@
       "property": "P-REVIEWERS-ONLY",
       "violation_symptom": "integrity-bypass",
       "severity_tier": "security",
-      "conditions": "a slash command is acted on only when the delivery is a new comment, not from a bot, on an open issue (not a pull request) with the demo label, whose author's author_association is OWNER, MEMBER or COLLABORATOR, and only for an issue the demo opened in the last two days. Anyone else gets at most one reply per issue and day",
+      "conditions": "a slash command is acted on only when the delivery is a new comment, not from a bot, on an open issue (not a pull request) with the demo label, whose author's author_association is OWNER, MEMBER or COLLABORATOR, and only for an issue whose KV record the demo wrote in the last two days (when it opened the issue, or at a reviewer's last correction, which writes the record again). Anyone else gets at most one reply per issue and day",
       "provenance": "documented",
       "source": "README section Limits: slash commands are read only on open issues with the demo label; src/review.ts header comment"
     },
@@ -519,7 +519,7 @@
       "property": "P-DELETE-AFTER-A-DAY",
       "violation_symptom": "x-data-retained",
       "severity_tier": "correctness",
-      "conditions": "every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while the rest goes on, except a Task whose delete fails: the report is deleted anyway, and the Task is not found again; and an issue whose closing keeps failing is tried again only until its KV record expires, two days after the issue was opened. Walks along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile",
+      "conditions": "every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while the rest goes on, except a Task whose delete fails: the report is deleted anyway, and the Task is not found again; and an issue whose closing keeps failing is tried again only until its KV record expires, two days after the record was last written (when the issue was opened, or at a reviewer's last correction). Walks along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile",
       "provenance": "documented",
       "source": "README section Limits: everything is deleted after a day"
     },
@@ -542,7 +542,7 @@
     },
     {
       "property": "D-REPORTS-PUBLIC",
-      "reason": "secrecy of reports: every report, its location, answers and NGSI-LD data are public on /api/* and on the page. Boundary: demo-api, demo-page; in production the texts are the repository's own prepared texts, so moderation of visitors' text does not arise; with free text on (development only) it would be shown unmoderated. Basis: stated",
+      "reason": "secrecy of reports: every report, its location, answers and NGSI-LD data are public on /api/* and on the page. Boundary: demo-api, demo-page; in production a visitor's report carries one of the repository's prepared texts, so moderation of visitors' text does not arise, while a tenant writer can store any text (D-BROKER-TENANT-WRITERS); with free text on (development only) it would be shown unmoderated. Basis: stated",
       "false_friend": false,
       "provenance": "documented",
       "source": "README section Limits: do not write personal data"
@@ -598,14 +598,14 @@
     },
     {
       "property": "D-GITHUB-ISSUES-KEPT",
-      "reason": "deletion of issues: the cleanup closes them, and their text and comments stay public on GitHub. Boundary: demo-cleanup, demo-github; prepared texts only. Basis: stated",
+      "reason": "deletion of issues: the cleanup closes them, and their text and comments stay public on GitHub. Boundary: demo-cleanup, demo-github; the repository's prepared texts, or any text a tenant writer marked as prepared (D-BROKER-TENANT-WRITERS). Basis: stated",
       "false_friend": false,
       "provenance": "documented",
       "source": "README section Limits: the issues, closed"
     },
     {
       "property": "D-DELETION-EXCEPTIONS",
-      "reason": "deletion of copies outside the broker and KV: messages in the dead-letter queue up to its retention, platform request logs, work orders from scripts/work-order.mjs, a Task whose delete failed once, an issue that GitHub refused to close until its KV record expired, and the visitor counters for two days. Boundary: demo-cleanup, demo-api. Basis: stated",
+      "reason": "deletion of everything the hourly run misses. Outside the broker and KV: messages in the dead-letter queue up to its retention, platform request logs, work orders from scripts/work-order.mjs, an issue that GitHub refused to close until its KV record expired, and the visitor counters for two days. In the broker: a Task whose delete failed once, which stays there. Boundary: demo-cleanup, demo-api. Basis: stated",
       "false_friend": false,
       "provenance": "documented",
       "source": "README sections How it works and Limits"

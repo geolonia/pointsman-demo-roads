@@ -235,6 +235,9 @@ The model describes the demo as it is. These are improvements:
    the limit, so this is optional hardening.
 7. **Free text**: issue #125 stays the gate; free text is development only
    until it is decided (Q3).
+8. **Free-text switch**: filed as #171. Production keeps free text off only
+   because `TURNSTILE_SECRET` is unset; an explicit switch would make that a
+   setting of its own.
 
 ## Using this as a template
 
