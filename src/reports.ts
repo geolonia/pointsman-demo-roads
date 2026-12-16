@@ -29,9 +29,9 @@ export interface Prepared {
 // languages, with some margin to the profile's thresholds (checked on
 // 2026-10-20 with Pointsman dev:live and FACTS_MODE gsi). A model update can move the answers:
 // check again then. Last check: 2026-12-16, same setup, after the Japanese
-// street-blocked text got a sentence that says people nearby are in danger
-// (#166; the weekly check once gave danger 0.69, under the 0.7 for urgent):
-// danger 0.88 → 0.97; all 18 examples pass.
+// street-blocked text got a sentence that says people nearby may be in danger
+// (#166): danger 0.93 (was 0.88; one weekly run gave 0.69, under the 0.7 for
+// urgent); all 18 examples pass.
 export const PREPARED: Prepared[] = [
   {
     id: 'flooded-underpass',
@@ -142,7 +142,7 @@ export const PREPARED: Prepared[] = [
     roadName: '',
     status: 'closed',
     description: {
-      ja: 'トラックが横転して道をふさぎ、歩いても通れない。荷台から油が漏れている。近くにいる人に危険がある。',
+      ja: 'トラックが横転して道をふさぎ、歩いても通れない。荷台から油が漏れている。近くの人に危険が及ぶおそれがある。',
       en: 'A truck overturned and blocks the street; people cannot pass on foot either. Oil is leaking from it.',
     },
     location: { type: 'LineString', coordinates: [[139.746432, 35.701305], [139.7461, 35.700931], [139.745926, 35.700653]] },
