@@ -2,7 +2,7 @@
 # Generated from the prose tables; regenerate whenever the prose changes.
 schema: threat-model-sidecar/v2
 project: pointsman-demo-roads
-prose_version: threat-model.md@sha256:0b1c94a9ff4f812d5fdff75a5f78491e95a15e0c37d512c38ac6274625986b3a
+prose_version: threat-model.md@sha256:463a1eaf9375303586e7567ccf613b591b289de16fcfabb55f078c5410d19005
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -422,7 +422,8 @@ contract_dimensions:
 - component: demo-api
   dimension: x-prompt-injection
   status: disclaimed
-  conditions: in production only the repository's prepared texts reach the model; free text is development only
+  conditions: in production a visitor's report reaches the model only as a prepared text, and a tenant writer's text reaches
+    it too; free text is development only
   property_id: D-PROMPT-INJECTION
   provenance:
     kind: maintainer
@@ -1446,9 +1447,10 @@ properties_claimed:
   - demo-bridge-host
   - demo-github
   tier: correctness-only
-  conditions: at most DAILY_ISSUE_LIMIT issues a UTC day, issues for at most 2 reports per visitor a day among the prepared
-    reports whose expected answer is not publish (one expected to publish that the model sends to a person takes no visitor
-    slot, only a slot of the day), and one reply per issue and day to a person who may not review
+  conditions: at most DAILY_ISSUE_LIMIT issues a UTC day, issues for at most 2 reports a visitor sends in a UTC day (counted
+    on the day the report is sent, so issues opened after midnight can still count to the day before) among the prepared reports
+    whose expected answer is not publish (one expected to publish that the model sends to a person takes no visitor slot,
+    only a slot of the day), and one reply per issue and day to a person who may not review
   violation_symptoms:
   - x-cost-overrun
   provenance:
@@ -1473,8 +1475,9 @@ properties_claimed:
   tier: correctness-only
   conditions: 'every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues
     are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while
-    the rest goes on, except a Task whose delete fails: the report is deleted anyway, and the Task is not found again. Walks
-    along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile'
+    the rest goes on, except a Task whose delete fails: the report is deleted anyway, and the Task is not found again; and
+    an issue whose closing keeps failing is tried again only until its KV record expires, two days after the issue was opened.
+    Walks along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile'
   violation_symptoms:
   - x-data-retained
   provenance:
@@ -1616,8 +1619,8 @@ properties_disclaimed:
   - demo-api
   - demo-cleanup
   conditions: 'deletion of copies outside the broker and KV: messages in the dead-letter queue up to its retention, platform
-    request logs, work orders from scripts/work-order.mjs, a Task whose delete failed once, and the visitor counters for two
-    days. Boundary: demo-cleanup, demo-api. Basis: stated'
+    request logs, work orders from scripts/work-order.mjs, a Task whose delete failed once, an issue that GitHub refused to
+    close until its KV record expired, and the visitor counters for two days. Boundary: demo-cleanup, demo-api. Basis: stated'
   tier: correctness-only
   false_friend: false
   provenance:
@@ -1657,8 +1660,8 @@ properties_disclaimed:
 downstream_responsibilities:
 - id: keep-free-text-off
   component: demo-api
-  statement: 'Keep free text off in production: it is development only until issue 125 is decided, and switching it on revises
-    this model'
+  statement: 'Keep free text off in production by not setting TURNSTILE_SECRET there: it is development only until issue 125
+    is decided, and switching it on revises this model'
   enforces:
   - treat-report-text-untrusted
   - D-PROMPT-INJECTION
@@ -1745,7 +1748,8 @@ known_misuses:
 - id: M-FREE-TEXT-ON
   components:
   - demo-api
-  pattern: switching free text on in production before issue 125 is decided
+  pattern: 'switching free text on in production before issue 125 is decided, including setting only TURNSTILE_SECRET: the
+    page then still hides the form, but the API accepts free text'
   safer_alternative: decide issue 125 and revise this model first, or keep free text off
   provenance:
     kind: maintainer

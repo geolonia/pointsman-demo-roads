@@ -503,7 +503,7 @@
       "property": "P-ISSUE-CEILING",
       "violation_symptom": "x-cost-overrun",
       "severity_tier": "correctness",
-      "conditions": "at most DAILY_ISSUE_LIMIT issues a UTC day, issues for at most 2 reports per visitor a day among the prepared reports whose expected answer is not publish (one expected to publish that the model sends to a person takes no visitor slot, only a slot of the day), and one reply per issue and day to a person who may not review",
+      "conditions": "at most DAILY_ISSUE_LIMIT issues a UTC day, issues for at most 2 reports a visitor sends in a UTC day (counted on the day the report is sent, so issues opened after midnight can still count to the day before) among the prepared reports whose expected answer is not publish (one expected to publish that the model sends to a person takes no visitor slot, only a slot of the day), and one reply per issue and day to a person who may not review",
       "provenance": "documented",
       "source": "README section Limits"
     },
@@ -519,7 +519,7 @@
       "property": "P-DELETE-AFTER-A-DAY",
       "violation_symptom": "x-data-retained",
       "severity_tier": "correctness",
-      "conditions": "every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while the rest goes on, except a Task whose delete fails: the report is deleted anyway, and the Task is not found again. Walks along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile",
+      "conditions": "every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while the rest goes on, except a Task whose delete fails: the report is deleted anyway, and the Task is not found again; and an issue whose closing keeps failing is tried again only until its KV record expires, two days after the issue was opened. Walks along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile",
       "provenance": "documented",
       "source": "README section Limits: everything is deleted after a day"
     },
@@ -605,7 +605,7 @@
     },
     {
       "property": "D-DELETION-EXCEPTIONS",
-      "reason": "deletion of copies outside the broker and KV: messages in the dead-letter queue up to its retention, platform request logs, work orders from scripts/work-order.mjs, a Task whose delete failed once, and the visitor counters for two days. Boundary: demo-cleanup, demo-api. Basis: stated",
+      "reason": "deletion of copies outside the broker and KV: messages in the dead-letter queue up to its retention, platform request logs, work orders from scripts/work-order.mjs, a Task whose delete failed once, an issue that GitHub refused to close until its KV record expired, and the visitor counters for two days. Boundary: demo-cleanup, demo-api. Basis: stated",
       "false_friend": false,
       "provenance": "documented",
       "source": "README sections How it works and Limits"
@@ -644,7 +644,7 @@
     "take-a-secret"
   ],
   "downstream_responsibilities": [
-    "Keep free text off in production: it is development only until issue 125 is decided, and switching it on revises this model",
+    "Keep free text off in production by not setting TURNSTILE_SECRET there: it is development only until issue 125 is decided, and switching it on revises this model",
     "Keep the Worker's secrets and the Workers Builds settings as the README lists them, with preview builds off",
     "Give the broker tenant key only to apps that may publish reports",
     "Keep the GitHub App limited to Issues on this repository",
@@ -657,7 +657,7 @@
   ],
   "known_misuse": [
     {
-      "pattern": "switching free text on in production before issue 125 is decided",
+      "pattern": "switching free text on in production before issue 125 is decided, including setting only TURNSTILE_SECRET: the page then still hides the form, but the API accepts free text",
       "why_unsafe": "visitors' text then goes unmoderated to every visitor and, through a steered answer, to the residents' map; free text is development only.",
       "instead": "decide issue 125 and revise this model first, or keep free text off"
     },
