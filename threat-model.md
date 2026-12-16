@@ -43,7 +43,7 @@
   conservative default the author applies now, tied to a §1.18 question;
   *inferred* = an open question, tied to a §1.18 question.
 - **Glossary**: see "Appendix A: glossary" at the end.
-- **Draft confidence**: 165 documented / 43 maintainer / 0 inferred / 0 assumption.
+- **Draft confidence**: 165 documented / 45 maintainer / 0 inferred / 0 assumption.
 - **Backtest note**: an 18-item corpus in 7 clusters: 9 items carry a real
   historical outcome (the issues of the review of November 2026 that touch
   the deployed contract, and one dependency advisory fixed by a version
@@ -133,9 +133,13 @@ same Worker answers on the custom domain and on
 comment on routes)*.
 
 Operational state that matters for threats, as of 2026-12-16: free text is
-off in production (the live `GET /api/config` answers `freeText: false`,
-because no Turnstile keys are set), so only the prepared reports of
-`src/reports.ts` reach the model; checked live on 2026-12-16
+off in production: `TURNSTILE_SECRET` is not set, so `POST /api/reports`
+refuses every report that is not a prepared one, and `GET /api/config`
+answers `freeText: false`. Only the prepared reports of `src/reports.ts`
+reach the model. Checked live on 2026-12-16 with a free-text report sent
+without a token, which got the 403 for an unset secret; `freeText: false`
+alone would not show it, because the API needs only the secret and the page
+needs both keys
 *(maintainer, 2026-12)*. Free text is development only until issue 125 is decided, so a
 report that needs it switched on is out of model (§1.6)
 *(maintainer, 2026-12)*.
@@ -251,12 +255,17 @@ Reachability preconditions:
 
 - A finding in `demo-api` is in model if a visitor can reach it with an
   HTTP request to `/api/*` *(documented, README section API for the page)*.
-- A finding in `demo-bridge-host` is in model if it is reachable from a
-  notification that carries the secret, or from report text in the broker
-  *(documented, README section How it works)*.
-- A finding in `demo-github` is in model if it is reachable from a comment
-  on a public issue of this repository *(documented, README How it works
-  item 6)*.
+- A finding in `demo-bridge-host` is in model if it is reachable from any
+  request to `/notify` or `/reviews`, which covers the secret check itself
+  (`P-NOTIFY-SECRET-ROUTES`); a finding in what runs after that check is in
+  model if it is reachable from a notification that carries the secret, or
+  from report text in the broker *(documented, README section How it
+  works)*.
+- A finding in `demo-github` is in model if it is reachable from any
+  request to `/github/webhook`, which covers the signature check itself
+  (`P-WEBHOOK-SIGNED`); a finding in what runs after that check is in model
+  if it is reachable from a comment on a public issue of this repository
+  *(documented, README How it works item 6)*.
 - A finding in `demo-cleanup` is in model if it is reachable from data the
   hourly run reads from the broker and Pointsman *(documented, README How
   it works item 8)*.
@@ -297,7 +306,7 @@ current browser.
 | `TURNSTILE_SECRET` and `TURNSTILE_SITE_KEY` (free text) | unset: prepared reports only | set, visitors may send free text that reaches the model, the public list and possibly the residents' map | development only until issue 125 is decided; off in production | *(maintainer, 2026-12)* |
 | `BRIDGE_QUEUE` binding | set in `wrangler.jsonc` | unset, `/notify` handles entities in the request and a failure is retried by the broker | development only | *(maintainer, 2026-12)* |
 | `ALLOWED_ORIGINS` | the two addresses of the page and `http://localhost:8787` | origins whose browsers get CORS answers; requests without an `Origin` header are answered too | supported as shipped; dropping the localhost origin is a candidate issue | *(maintainer, 2026-12)* |
-| `DAILY_LIMIT`, `DAILY_ISSUE_LIMIT` | 300 and 20 | caps on reports and issues a UTC day | supported; any positive number | *(documented, src/env.ts function checkEnv)* |
+| `DAILY_LIMIT`, `DAILY_ISSUE_LIMIT` | 300 and 20 | caps on reports and issues a UTC day | supported; any positive number, and a fraction works as the next whole number up, because a counter refuses once its count reaches the limit | *(documented, src/env.ts function checkEnv)* |
 | `workers_dev` | on | a second address for the same Worker | supported | *(documented, wrangler.jsonc comment on routes)* |
 | Workers Builds preview builds | off, outside the repository | on, pull request code would run against the real broker and GitHub | unsupported | *(documented, README section Deployment: previews would run pull request code)* |
 | `engine/` as a link to a local checkout | none | the build would run uncommitted engine code without the pin check | development only | *(documented, scripts/fetch-engine.mjs comment: a link is for development)* |
@@ -378,7 +387,7 @@ issue reports per visitor per day *(documented, README section Limits)*.
 | demo-github | x-published-text | claimed | issues carry only the repository's prepared texts and the model's answers | §1.11 `P-NO-VISITOR-TEXT-TO-GITHUB` | *(documented, README How it works item 3)* |
 | demo-github | x-cost-exposure | claimed | at most `DAILY_ISSUE_LIMIT` issues a day | §1.11 `P-ISSUE-CEILING` | *(documented, README section Limits)* |
 | demo-cleanup | numeric-domain | N/A | time comparisons only | §1.7 | *(documented, src/index.ts constant KEEP_MS)* |
-| demo-cleanup | failure-atomicity | claimed | a failure is logged and tried again the next hour; the run goes on | §1.11 `P-DELETE-AFTER-A-DAY` | *(documented, README section Limits)* |
+| demo-cleanup | failure-atomicity | claimed | a failure is logged and tried again the next hour; the run goes on; a failed Task delete is not tried again (`D-DELETION-EXCEPTIONS`) | §1.11 `P-DELETE-AFTER-A-DAY` | *(documented, README section Limits)* |
 | demo-cleanup | recursive-cyclic-topology | claimed | the walk along replaced Decision entities stops after 50 | §1.11 `P-DELETE-AFTER-A-DAY` | *(documented, src/index.ts function cleanup comment)* |
 | demo-cleanup | callback-execution | N/A | no caller code | §1.7 | *(documented, README section Limits)* |
 | demo-cleanup | serialization-reconstruction | N/A | plain JSON from the broker and Pointsman | §1.7 | *(documented, src/broker.ts class Broker)* |
@@ -463,9 +472,9 @@ Deployment context: the one public deployment of §1.2.
 - **`P-CI-NO-SECRETS-ON-PR`** — the `CI` workflow, the only workflow of this repository a pull request triggers, runs with `contents: read`, keeps no credentials in the checkout and uses no secrets; the examples check, which holds `POINTSMAN_CHECK_TOKEN`, runs only on its schedule or by hand. Symptom: `info-leak`. Tier: security-critical. *(documented, .github/workflows/examples-check.yml header comment: no pull request trigger)*. Triggers at `.github/workflows/ci.yml:7` and `.github/workflows/examples-check.yml:10`. Voided by: nothing in the code; a merged workflow change is the operator's, and so are the organisation's required Security Suite workflow, CodeQL default setup and DCO check, which also run on pull requests and are configured outside this repository.
 - **`P-DAILY-REPORT-CEILING`** — at most `DAILY_LIMIT` reports a UTC day are accepted, counted in a Durable Object that holds under parallel requests; a report the broker refused gives its slot back, and when the counter cannot be reached, reports are refused. Each accepted report makes its first check and at most two further checks; reruns after a person's answer and queue retries come on top. Symptom: `x-cost-overrun`. Tier: correctness-only *(maintainer, 2026-12)*. *(documented, README section Limits)*. Check at `src/limits.ts:20`, refusal at `src/index.ts:766`. Voided by: nothing in the code; tenant writers bypass it (`D-BROKER-TENANT-WRITERS`).
 - **`P-PER-VISITOR-RATE`** — about 10 report or resolve requests per address and minute; the platform's rate limit is counted per location and is approximate. Symptom: `x-cost-overrun`. Tier: correctness-only. *(documented, README section Limits)*. Checks at `src/index.ts:528` and `src/index.ts:747`. Voided by: many addresses (`D-RATE-LIMIT-PRECISION`).
-- **`P-ISSUE-CEILING`** — at most `DAILY_ISSUE_LIMIT` issues a UTC day, issues for at most 2 reports per visitor a day, and one reply per issue and day to a person who may not review. Symptom: `x-cost-overrun`. Tier: correctness-only. *(documented, README section Limits)*. Checks at `src/index.ts:321`, `src/index.ts:425` and `src/index.ts:773`. Voided by: many addresses (`D-RATE-LIMIT-PRECISION`).
+- **`P-ISSUE-CEILING`** — at most `DAILY_ISSUE_LIMIT` issues a UTC day, issues for at most 2 reports per visitor a day among the prepared reports whose expected answer is not `publish` (one expected to publish that the model sends to a person takes no visitor slot, only a slot of the day), and one reply per issue and day to a person who may not review. Symptom: `x-cost-overrun`. Tier: correctness-only. *(documented, README section Limits)*. Checks at `src/index.ts:321`, `src/index.ts:425` and `src/index.ts:773`. Voided by: many addresses (`D-RATE-LIMIT-PRECISION`).
 - **`P-ISSUE-FOR-PREPARED`** — a prepared report whose first check is `review` or `urgent` gets one issue, unless a limit stops it, a person already decided it, or GitHub or the broker refuses; a retried notification does not open a second issue. Symptom: `wrong-output`. Tier: correctness-only. *(documented, src/index.ts comment at line 278)*. Voided by: nothing.
-- **`P-DELETE-AFTER-A-DAY`** — every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while the rest goes on. Walks along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile. Symptom: `x-data-retained`. Tier: correctness-only. *(documented, README section Limits: everything is deleted after a day)*. Loops at `src/index.ts:1103` and `src/index.ts:1115`; retry marker at `src/index.ts:1136`. Voided by: a tenant writer's report without a readable `createdAt` (`D-BROKER-TENANT-WRITERS`); the exceptions are `D-DELETION-EXCEPTIONS` and `D-GITHUB-ISSUES-KEPT`.
+- **`P-DELETE-AFTER-A-DAY`** — every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while the rest goes on, except a Task whose delete fails: the report is deleted anyway, and the Task is not found again. Walks along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile. Symptom: `x-data-retained`. Tier: correctness-only. *(documented, README section Limits: everything is deleted after a day)*. Loops at `src/index.ts:1103` and `src/index.ts:1115`; retry marker at `src/index.ts:1136`. Voided by: a tenant writer's report without a readable `createdAt` (`D-BROKER-TENANT-WRITERS`); the exceptions are `D-DELETION-EXCEPTIONS` and `D-GITHUB-ISSUES-KEPT`.
 - **`P-ERRORS-NO-REPORT-TEXT`** — broker errors carry only the status, because bodies may echo report text; the Worker's error answers are fixed strings or a status code, and the one echo, "Not understood", quotes a reviewer's own comment line back to the issue. Symptom: `info-leak`. Tier: correctness-only. *(documented, src/broker.ts class BrokerError comment)*. Error text at `src/broker.ts:144`. Voided by: nothing.
 
 ### Worked routing examples
@@ -491,7 +500,7 @@ Deployment context: the one public deployment of §1.2.
 | `D-ISSUE-ALERT-BEST-EFFORT` | that every issue and Alert is made: they are not tried again after GitHub or the broker refuses | demo-bridge-host; the decision itself is retried by the bridge. Basis: stated | correctness-only | no | *(documented, README section How it works: the issue and the Alert are not tried again)* |
 | `D-BROKER-TENANT-WRITERS` | protection against holders of the broker tenant key: they can create reports past Turnstile and the limits, resolve reviews and name `reviewedBy`, mark any text as a prepared report so it goes into a public issue, store decision ids that the Worker puts into Pointsman paths, and create a report without a readable `createdAt`, which the cleanup never deletes | demo-api, demo-bridge-host, demo-github; the engine's `D-BRIDGE-BROKER-ACCESS-CONTROL`. Basis: stated | security-critical | no | *(documented, README How it works item 7: any app that writes the result resolves the review)* |
 | `D-GITHUB-ISSUES-KEPT` | deletion of issues: the cleanup closes them, and their text and comments stay public on GitHub | demo-cleanup, demo-github; prepared texts only. Basis: stated | correctness-only | no | *(documented, README section Limits: the issues, closed)* |
-| `D-DELETION-EXCEPTIONS` | deletion of copies outside the broker and KV: messages in the dead-letter queue up to its retention, platform request logs, work orders from `scripts/work-order.mjs`, and the visitor counters for two days | demo-cleanup, demo-api. Basis: stated | correctness-only | no | *(documented, README sections How it works and Limits)* |
+| `D-DELETION-EXCEPTIONS` | deletion of copies outside the broker and KV: messages in the dead-letter queue up to its retention, platform request logs, work orders from `scripts/work-order.mjs`, a Task whose delete failed once, and the visitor counters for two days | demo-cleanup, demo-api. Basis: stated | correctness-only | no | *(documented, README sections How it works and Limits)* |
 | `D-MODEL-ACCURACY` | that a prepared report keeps giving its expected action after a model update | demo-api; the weekly examples check finds a miss. Basis: stated | correctness-only | no | *(documented, README section Examples check)* |
 | `D-BUILD-DEPENDENCIES` | review of npm packages beyond the lockfile and Dependabot's cooldown | demo-build. Basis: absence | security-critical | no | *(documented, .github/dependabot.yml comments)* |
 | `D-PUBLIC-IDENTIFIERS` | secrecy of the settings in `wrangler.jsonc` (the GitHub App and installation ids, the Pointsman and broker URLs, the tenant name) and of what `/api/config` serves | demo-build, demo-api; secrets are the README's list. Basis: stated | correctness-only | no | *(documented, wrangler.jsonc vars)* |
@@ -522,6 +531,10 @@ For the operator:
   configuration; making the `CI` jobs required checks is issue 170
   *(maintainer, 2026-12)*.
 
+Request bodies are bounded by the Cloudflare platform's request size
+limit; the Worker sets none of its own (`D-BODY-SIZE`)
+*(maintainer, 2026-12)*.
+
 For visitors: write no personal data *(documented, README section Limits)*.
 
 For reviewers: read a report before answering `/publish` *(documented,
@@ -531,13 +544,17 @@ For apps that read the broker or the API (an Alert reader, a task list):
 treat report text and the Alert description as untrusted *(documented,
 issue 125)*.
 
+For anyone who builds on the API: do not use its CORS answers as access
+control; the API holds no per-user data and answers requests without an
+`Origin` header (`D-CORS-NOT-ACCESS-CONTROL`) *(maintainer, 2026-12)*.
+
 ## 1.14 Known misuse patterns
 
 - **`M-FREE-TEXT-ON`** — components: demo-api. *Looks like*: switching free text on in production before issue 125 is decided. *Why unsafe*: visitors' text then goes unmoderated to every visitor and, through a steered answer, to the residents' map; free text is development only. *Instead*: decide issue 125 and revise this model first, or keep free text off. *(maintainer, 2026-12)*
 - **`M-PREVIEW-BUILDS`** — components: demo-build. *Looks like*: turning on preview builds in Workers Builds. *Why unsafe*: pull request code would run against the real broker and GitHub with the Worker's secrets. *Instead*: keep preview builds off. *(documented, README section Deployment)*
 - **`M-NEW-WORKER-ROUTE`** — components: demo-api. *Looks like*: adding a route to the Worker without listing it in `run_worker_first` and `isWorkerPath`. *Why unsafe*: the route is then served as a static file or not at all, and the Worker's headers and checks are skipped. *Instead*: keep the two lists in step. *(documented, src/index.ts comment on isWorkerPath)*
 - **`M-HTML-FROM-DATA`** — components: demo-page. *Looks like*: putting API data into the page with `innerHTML`. *Why unsafe*: report text is written by visitors and would run as markup in other visitors' pages. *Instead*: use `el()` from `safe.js`. *(documented, site/safe.js header comment)*
-- **`M-LINKED-ENGINE`** — components: demo-build. *Looks like*: deploying with `engine/` linked to a local checkout. *Why unsafe*: the build then runs uncommitted engine code and skips the pin check. *Instead*: run `pnpm engine` for the pinned commit. *(documented, scripts/fetch-engine.mjs comment: a link is for development)*
+- **`M-LINKED-ENGINE`** — components: demo-build. *Looks like*: deploying with `engine/` linked to a local checkout. *Why unsafe*: the build then runs uncommitted engine code and skips the pin check. *Instead*: remove the `engine/` link, then run `pnpm engine` for the pinned commit; with the link in place `pnpm engine` keeps it. *(documented, scripts/fetch-engine.mjs comment: a link is for development)*
 
 ## 1.15 Known non-findings (recurring false positives)
 

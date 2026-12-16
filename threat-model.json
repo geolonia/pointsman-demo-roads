@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "The roads demo shows Pointsman on a FIWARE data platform. A visitor picks a prepared road restriction report (in development, with free text on, a visitor may write one); the Worker stores it as a `RoadRestriction` entity in the GeonicDB context broker; the broker notifies the Worker, whose bridge asks Pointsman to check it; reports that need a person become GitHub issues here, and team members answer them with `/publish` or `/reject`. Everything is deleted after a day.",
   "confidence": {
-    "documented": 208,
+    "documented": 210,
     "inferred": 0
   },
   "components": [
@@ -106,15 +106,15 @@
     },
     {
       "component": "demo-bridge-host",
-      "boundary": "A finding in `demo-bridge-host` is in model if it is reachable from a notification that carries the secret, or from report text in the broker.",
+      "boundary": "A finding in `demo-bridge-host` is in model if it is reachable from any request to `/notify` or `/reviews`, which covers the secret check itself (`P-NOTIFY-SECRET-ROUTES`); a finding in what runs after that check is in model if it is reachable from a notification that carries the secret, or from report text in the broker.",
       "provenance": "documented",
-      "reachability_precondition": "reachable from a notification that carries the secret, or from report text in the broker"
+      "reachability_precondition": "reachable from any request to /notify or /reviews for the secret check itself; after it, from a notification that carries the secret or from report text in the broker"
     },
     {
       "component": "demo-github",
-      "boundary": "A finding in `demo-github` is in model if it is reachable from a comment on a public issue of this repository.",
+      "boundary": "A finding in `demo-github` is in model if it is reachable from any request to `/github/webhook`, which covers the signature check itself (`P-WEBHOOK-SIGNED`); a finding in what runs after that check is in model if it is reachable from a comment on a public issue of this repository.",
       "provenance": "documented",
-      "reachability_precondition": "reachable from a comment on a public issue of this repository"
+      "reachability_precondition": "reachable from any request to /github/webhook for the signature check itself; after it, from a comment on a public issue of this repository"
     },
     {
       "component": "demo-cleanup",
@@ -503,7 +503,7 @@
       "property": "P-ISSUE-CEILING",
       "violation_symptom": "x-cost-overrun",
       "severity_tier": "correctness",
-      "conditions": "at most DAILY_ISSUE_LIMIT issues a UTC day, issues for at most 2 reports per visitor a day, and one reply per issue and day to a person who may not review",
+      "conditions": "at most DAILY_ISSUE_LIMIT issues a UTC day, issues for at most 2 reports per visitor a day among the prepared reports whose expected answer is not publish (one expected to publish that the model sends to a person takes no visitor slot, only a slot of the day), and one reply per issue and day to a person who may not review",
       "provenance": "documented",
       "source": "README section Limits"
     },
@@ -519,7 +519,7 @@
       "property": "P-DELETE-AFTER-A-DAY",
       "violation_symptom": "x-data-retained",
       "severity_tier": "correctness",
-      "conditions": "every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while the rest goes on. Walks along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile",
+      "conditions": "every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while the rest goes on, except a Task whose delete fails: the report is deleted anyway, and the Task is not found again. Walks along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile",
       "provenance": "documented",
       "source": "README section Limits: everything is deleted after a day"
     },
@@ -605,7 +605,7 @@
     },
     {
       "property": "D-DELETION-EXCEPTIONS",
-      "reason": "deletion of copies outside the broker and KV: messages in the dead-letter queue up to its retention, platform request logs, work orders from scripts/work-order.mjs, and the visitor counters for two days. Boundary: demo-cleanup, demo-api. Basis: stated",
+      "reason": "deletion of copies outside the broker and KV: messages in the dead-letter queue up to its retention, platform request logs, work orders from scripts/work-order.mjs, a Task whose delete failed once, and the visitor counters for two days. Boundary: demo-cleanup, demo-api. Basis: stated",
       "false_friend": false,
       "provenance": "documented",
       "source": "README sections How it works and Limits"
@@ -650,8 +650,10 @@
     "Keep the GitHub App limited to Issues on this repository",
     "Decide who may review: organisation members and collaborators are reviewers today; issue 169 narrows it",
     "Rules on main and settings outside the repository are operator configuration; required CI checks are issue 170",
+    "Request bodies are bounded by the Cloudflare platform's request size limit",
     "Visitors write no personal data",
-    "Apps that read the broker or the API treat report text and the Alert description as untrusted"
+    "Apps that read the broker or the API treat report text and the Alert description as untrusted",
+    "Anyone who builds on the API does not use its CORS answers as access control"
   ],
   "known_misuse": [
     {
@@ -677,7 +679,7 @@
     {
       "pattern": "deploying with engine/ linked to a local checkout",
       "why_unsafe": "the build then runs uncommitted engine code and skips the pin check.",
-      "instead": "run pnpm engine for the pinned commit"
+      "instead": "remove the engine/ link, then run pnpm engine for the pinned commit; with the link in place pnpm engine keeps it"
     }
   ],
   "known_non_findings": [

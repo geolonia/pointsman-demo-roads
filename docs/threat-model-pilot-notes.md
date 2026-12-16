@@ -248,6 +248,10 @@ input that a model reads:
   points, not on `engine.json`.
 - Start §1.18 from these 22 questions; most carry over with the demo's
   names. Q2, Q12 and Q13 apply only with a GitHub review queue.
-- Read the live `/api/config` (or the demo's equivalent) and the repository
-  settings from their APIs, as here: free text being off and the branch
-  rules were not visible in the repository.
+- Read the live state and the repository settings from their APIs, as
+  here: free text being off and the branch rules were not visible in the
+  repository. For free text, `/api/config` is not enough: it reports
+  `freeText` only when both Turnstile keys are set, while the API needs
+  only the secret. Send one free-text report without a token instead: "only
+  prepared reports in this demo" means the secret is unset, "please confirm
+  you are human" means free text is on.

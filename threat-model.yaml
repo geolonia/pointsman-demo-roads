@@ -2,12 +2,12 @@
 # Generated from the prose tables; regenerate whenever the prose changes.
 schema: threat-model-sidecar/v2
 project: pointsman-demo-roads
-prose_version: threat-model.md@sha256:a05b4ccd4ce584706f2f572c98066beede263f8ed88b730444d6a5ea93d700a1
+prose_version: threat-model.md@sha256:0b1c94a9ff4f812d5fdff75a5f78491e95a15e0c37d512c38ac6274625986b3a
 model_status: accepted
 triage_policy: strict
 confidence:
   documented: 165
-  maintainer: 43
+  maintainer: 45
   inferred: 0
   assumption: 0
 generation:
@@ -25,13 +25,15 @@ components:
     source: README section API for the page
 - name: demo-bridge-host
   scope: in
-  reachability_precondition: reachable from a notification that carries the secret, or from report text in the broker
+  reachability_precondition: reachable from any request to /notify or /reviews for the secret check itself; after it, from
+    a notification that carries the secret or from report text in the broker
   provenance:
     kind: documented
     source: README section How it works
 - name: demo-github
   scope: in
-  reachability_precondition: reachable from a comment on a public issue of this repository
+  reachability_precondition: reachable from any request to /github/webhook for the signature check itself; after it, from
+    a comment on a public issue of this repository
   provenance:
     kind: documented
     source: README How it works item 6
@@ -594,7 +596,8 @@ contract_dimensions:
 - component: demo-cleanup
   dimension: failure-atomicity
   status: claimed
-  conditions: a failure is logged and tried again the next hour; the run goes on
+  conditions: a failure is logged and tried again the next hour; the run goes on; a failed Task delete is not tried again
+    (D-DELETION-EXCEPTIONS)
   property_id: P-DELETE-AFTER-A-DAY
   provenance:
     kind: documented
@@ -1443,8 +1446,9 @@ properties_claimed:
   - demo-bridge-host
   - demo-github
   tier: correctness-only
-  conditions: at most DAILY_ISSUE_LIMIT issues a UTC day, issues for at most 2 reports per visitor a day, and one reply per
-    issue and day to a person who may not review
+  conditions: at most DAILY_ISSUE_LIMIT issues a UTC day, issues for at most 2 reports per visitor a day among the prepared
+    reports whose expected answer is not publish (one expected to publish that the model sends to a person takes no visitor
+    slot, only a slot of the day), and one reply per issue and day to a person who may not review
   violation_symptoms:
   - x-cost-overrun
   provenance:
@@ -1467,10 +1471,10 @@ properties_claimed:
   components:
   - demo-cleanup
   tier: correctness-only
-  conditions: every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues
+  conditions: 'every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues
     are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while
-    the rest goes on. Walks along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages
-    of reviews per profile
+    the rest goes on, except a Task whose delete fails: the report is deleted anyway, and the Task is not found again. Walks
+    along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile'
   violation_symptoms:
   - x-data-retained
   provenance:
@@ -1612,8 +1616,8 @@ properties_disclaimed:
   - demo-api
   - demo-cleanup
   conditions: 'deletion of copies outside the broker and KV: messages in the dead-letter queue up to its retention, platform
-    request logs, work orders from scripts/work-order.mjs, and the visitor counters for two days. Boundary: demo-cleanup,
-    demo-api. Basis: stated'
+    request logs, work orders from scripts/work-order.mjs, a Task whose delete failed once, and the visitor counters for two
+    days. Boundary: demo-cleanup, demo-api. Basis: stated'
   tier: correctness-only
   false_friend: false
   provenance:
@@ -1699,7 +1703,16 @@ downstream_responsibilities:
   component: demo-build
   statement: Rules on main and settings outside the repository are operator configuration; required CI checks are issue 170
   enforces:
+  - P-CI-NO-SECRETS-ON-PR
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: platform-body-limit
+  component: demo-api
+  statement: Request bodies are bounded by the Cloudflare platform's request size limit
+  enforces:
   - platform-body-limit
+  - D-BODY-SIZE
   provenance:
     kind: maintainer
     date: 2026-12
@@ -1716,10 +1729,18 @@ downstream_responsibilities:
   statement: Apps that read the broker or the API treat report text and the Alert description as untrusted
   enforces:
   - treat-report-text-untrusted
-  - cors-not-access-control
   provenance:
     kind: documented
     source: issue 125
+- id: cors-not-access-control
+  component: demo-api
+  statement: Anyone who builds on the API does not use its CORS answers as access control
+  enforces:
+  - cors-not-access-control
+  - D-CORS-NOT-ACCESS-CONTROL
+  provenance:
+    kind: maintainer
+    date: 2026-12
 known_misuses:
 - id: M-FREE-TEXT-ON
   components:
@@ -1757,7 +1778,8 @@ known_misuses:
   components:
   - demo-build
   pattern: deploying with engine/ linked to a local checkout
-  safer_alternative: run pnpm engine for the pinned commit
+  safer_alternative: remove the engine/ link, then run pnpm engine for the pinned commit; with the link in place pnpm engine
+    keeps it
   provenance:
     kind: documented
     source: 'scripts/fetch-engine.mjs comment: a link is for development'
