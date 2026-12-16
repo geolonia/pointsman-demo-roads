@@ -2,12 +2,12 @@
 # Generated from the prose tables; regenerate whenever the prose changes.
 schema: threat-model-sidecar/v2
 project: pointsman-demo-roads
-prose_version: threat-model.md@sha256:866e7d20665dfa0ba506752532652da79068f1c9ee041be62b20032600eee5a9
+prose_version: threat-model.md@sha256:a05b4ccd4ce584706f2f572c98066beede263f8ed88b730444d6a5ea93d700a1
 model_status: accepted
 triage_policy: strict
 confidence:
-  documented: 166
-  maintainer: 41
+  documented: 165
+  maintainer: 43
   inferred: 0
   assumption: 0
 generation:
@@ -102,7 +102,8 @@ host_side_effects:
   - demo-github
   - demo-cleanup
   conditions: KV DEMO keys report:, issue:, decision-issue:, decision-pending:, issue-limited:, review-close:, each with a
-    time to live; Durable Object counters; the Cache API for read routes
+    time to live; Durable Object counters; the Cache API for read routes on the custom domain only (on workers.dev it stores
+    nothing)
   provenance:
     kind: maintainer
     date: 2026-12
@@ -121,8 +122,9 @@ host_side_effects:
   - demo-bridge-host
   - demo-github
   - demo-cleanup
-  conditions: console.error and console.warn with entity ids, decision ids, issue numbers and status codes; broker errors
-    carry the status only; platform observability is on
+  conditions: console.error and console.warn with entity ids, decision ids, issue numbers, status codes, request paths and
+    the engine's error messages; broker errors carry the status only; no report text is logged by the demo's code; platform
+    observability is on
   provenance:
     kind: maintainer
     date: 2026-12
@@ -434,7 +436,8 @@ contract_dimensions:
 - component: demo-api
   dimension: x-cost-exposure
   status: claimed
-  conditions: at most DAILY_LIMIT reports a day reach Pointsman
+  conditions: at most DAILY_LIMIT new reports a day reach Pointsman; reruns, retries and the uncached read routes on workers.dev
+    are outside the count (D-RATE-LIMIT-PRECISION)
   property_id: P-DAILY-REPORT-CEILING
   provenance:
     kind: documented
@@ -493,7 +496,7 @@ contract_dimensions:
 - component: demo-bridge-host
   dimension: resource-complexity
   status: not-applicable
-  conditions: 'the work per message is fixed: at most three reads of the broker for an issue or an Alert'
+  conditions: 'the work per message is fixed: at most three tries of two broker reads each for an issue or an Alert'
   provenance:
     kind: documented
     source: src/index.ts function openIssue comment
@@ -806,7 +809,8 @@ outputs:
     source: README How it works item 3
   invariants:
   - id: p-no-visitor-text-to-github-holds
-    statement: 'constrained: prepared texts, the model''s answer values, rule numbers, GitHub user names (P-NO-VISITOR-TEXT-TO-GITHUB)'
+    statement: 'constrained: prepared texts, the model''s answer values, rule numbers, GitHub user names (P-NO-VISITOR-TEXT-TO-GITHUB);
+      a tenant writer can forge a prepared report''s text (D-BROKER-TENANT-WRITERS)'
     property_id: P-NO-VISITOR-TEXT-TO-GITHUB
     provenance:
       kind: documented
@@ -825,7 +829,8 @@ outputs:
     source: README How it works item 3
   invariants:
   - id: p-no-visitor-text-to-github-holds
-    statement: 'constrained: prepared texts, the model''s answer values, rule numbers, GitHub user names (P-NO-VISITOR-TEXT-TO-GITHUB)'
+    statement: 'constrained: prepared texts, the model''s answer values, rule numbers, GitHub user names (P-NO-VISITOR-TEXT-TO-GITHUB);
+      a tenant writer can forge a prepared report''s text (D-BROKER-TENANT-WRITERS)'
     property_id: P-NO-VISITOR-TEXT-TO-GITHUB
     provenance:
       kind: documented
@@ -922,7 +927,8 @@ outputs:
     source: src/broker.ts class BrokerError comment
   invariants:
   - id: p-errors-no-report-text-holds
-    statement: 'constrained: ids, numbers and status codes; error answers are fixed strings (P-ERRORS-NO-REPORT-TEXT)'
+    statement: 'constrained: ids, numbers, status codes, request paths and the engine''s error messages; error answers carry
+      no report text (P-ERRORS-NO-REPORT-TEXT)'
     property_id: P-ERRORS-NO-REPORT-TEXT
     provenance:
       kind: documented
@@ -941,7 +947,8 @@ outputs:
     source: src/broker.ts class BrokerError comment
   invariants:
   - id: p-errors-no-report-text-holds
-    statement: 'constrained: ids, numbers and status codes; error answers are fixed strings (P-ERRORS-NO-REPORT-TEXT)'
+    statement: 'constrained: ids, numbers, status codes, request paths and the engine''s error messages; error answers carry
+      no report text (P-ERRORS-NO-REPORT-TEXT)'
     property_id: P-ERRORS-NO-REPORT-TEXT
     provenance:
       kind: documented
@@ -960,7 +967,8 @@ outputs:
     source: src/broker.ts class BrokerError comment
   invariants:
   - id: p-errors-no-report-text-holds
-    statement: 'constrained: ids, numbers and status codes; error answers are fixed strings (P-ERRORS-NO-REPORT-TEXT)'
+    statement: 'constrained: ids, numbers, status codes, request paths and the engine''s error messages; error answers carry
+      no report text (P-ERRORS-NO-REPORT-TEXT)'
     property_id: P-ERRORS-NO-REPORT-TEXT
     provenance:
       kind: documented
@@ -979,7 +987,8 @@ outputs:
     source: src/broker.ts class BrokerError comment
   invariants:
   - id: p-errors-no-report-text-holds
-    statement: 'constrained: ids, numbers and status codes; error answers are fixed strings (P-ERRORS-NO-REPORT-TEXT)'
+    statement: 'constrained: ids, numbers, status codes, request paths and the engine''s error messages; error answers carry
+      no report text (P-ERRORS-NO-REPORT-TEXT)'
     property_id: P-ERRORS-NO-REPORT-TEXT
     provenance:
       kind: documented
@@ -1353,14 +1362,15 @@ properties_claimed:
   components:
   - demo-api
   tier: security-critical
-  conditions: 'the read routes and the resolve route forward only fixed paths to Pointsman and the broker: a report id must
-    match urn:ngsi-ld:RoadRestriction:demo- and a UUID, format and lang must be one of two values each, and a decision id
-    read back must be letters, digits and dashes'
+  conditions: 'no part of a visitor''s request becomes a path to Pointsman or the broker: a report id in the path must match
+    urn:ngsi-ld:RoadRestriction:demo- and a UUID, and format and lang must be one of two values each. Decision ids that the
+    Worker reads back from the broker or KV and puts into Pointsman paths are data the bridge wrote and are not checked again,
+    except in the cleanup''s walk'
   violation_symptoms:
   - x-path-injection
   provenance:
     kind: documented
-    source: 'src/index.ts comment: no path parts reach Pointsman'
+    source: src/index.ts function api
 - id: P-PAGE-TEXT-ONLY
   kind: output-sanitization
   components:
@@ -1392,8 +1402,9 @@ properties_claimed:
   components:
   - demo-build
   tier: security-critical
-  conditions: 'the CI workflow, the only one a pull request triggers, runs with contents: read, keeps no credentials in the
-    checkout and uses no secrets; the examples check, which holds POINTSMAN_CHECK_TOKEN, runs only on its schedule or by hand'
+  conditions: 'the CI workflow, the only workflow of this repository a pull request triggers, runs with contents: read, keeps
+    no credentials in the checkout and uses no secrets; the examples check, which holds POINTSMAN_CHECK_TOKEN, runs only on
+    its schedule or by hand'
   violation_symptoms:
   - info-leak
   provenance:
@@ -1406,8 +1417,9 @@ properties_claimed:
   - demo-bridge-host
   tier: correctness-only
   conditions: at most DAILY_LIMIT reports a UTC day are accepted, counted in a Durable Object that holds under parallel requests;
-    a report the broker refused gives its slot back, and when the counter cannot be reached, reports are refused. Each report
-    is at most three Pointsman calls, two with the model
+    a report the broker refused gives its slot back, and when the counter cannot be reached, reports are refused. Each accepted
+    report makes its first check and at most two further checks; reruns after a person's answer and queue retries come on
+    top
   violation_symptoms:
   - x-cost-overrun
   provenance:
@@ -1418,7 +1430,8 @@ properties_claimed:
   components:
   - demo-api
   tier: correctness-only
-  conditions: at most 10 report or resolve requests per address and minute
+  conditions: about 10 report or resolve requests per address and minute; the platform's rate limit is counted per location
+    and is approximate
   violation_symptoms:
   - x-cost-overrun
   provenance:
@@ -1472,7 +1485,7 @@ properties_claimed:
   - demo-cleanup
   tier: correctness-only
   conditions: broker errors carry only the status, because bodies may echo report text; the Worker's error answers are fixed
-    strings
+    strings or a status code, and the one echo, "Not understood", quotes a reviewer's own comment line back to the issue
   violation_symptoms:
   - info-leak
   provenance:
@@ -1530,8 +1543,9 @@ properties_disclaimed:
   - demo-bridge-host
   - demo-github
   conditions: 'per-person limits: limits are per address or IPv6 /64, so someone with many addresses can use up the day''s
-    reports and issues and keep others out until the UTC day ends. Boundary: demo-api, demo-bridge-host, demo-github; the
-    daily totals still hold. Basis: stated'
+    reports and issues and keep others out until the UTC day ends; the read routes that call Pointsman (/api/stats, /api/graph,
+    /api/decisions) have no limit of their own and are not cached on workers.dev. Boundary: demo-api, demo-bridge-host, demo-github;
+    the daily totals still hold. Basis: stated'
   tier: correctness-only
   false_friend: false
   provenance:
@@ -1574,8 +1588,9 @@ properties_disclaimed:
   - demo-bridge-host
   - demo-github
   conditions: 'protection against holders of the broker tenant key: they can create reports past Turnstile and the limits,
-    resolve reviews and name reviewedBy. Boundary: demo-api, demo-bridge-host, demo-github; the engine''s D-BRIDGE-BROKER-ACCESS-CONTROL.
-    Basis: stated'
+    resolve reviews and name reviewedBy, mark any text as a prepared report so it goes into a public issue, store decision
+    ids that the Worker puts into Pointsman paths, and create a report without a readable createdAt, which the cleanup never
+    deletes. Boundary: demo-api, demo-bridge-host, demo-github; the engine''s D-BRIDGE-BROKER-ACCESS-CONTROL. Basis: stated'
   tier: security-critical
   false_friend: false
   provenance:
@@ -1627,13 +1642,14 @@ properties_disclaimed:
   components:
   - demo-api
   - demo-build
-  conditions: 'secrecy of the settings in wrangler.jsonc: the GitHub App and installation ids, the Pointsman and broker URLs,
-    the tenant name, the Turnstile site key. Boundary: demo-build, demo-api; secrets are the README''s list. Basis: stated'
+  conditions: 'secrecy of the settings in wrangler.jsonc (the GitHub App and installation ids, the Pointsman and broker URLs,
+    the tenant name) and of what /api/config serves. Boundary: demo-build, demo-api; secrets are the README''s list. Basis:
+    stated'
   tier: correctness-only
   false_friend: false
   provenance:
     kind: documented
-    source: 'README section Setup: secrets are set with wrangler secret put'
+    source: wrangler.jsonc vars
 downstream_responsibilities:
 - id: keep-free-text-off
   component: demo-api

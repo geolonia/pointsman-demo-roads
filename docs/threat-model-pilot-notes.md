@@ -127,7 +127,7 @@ In the bank's style, as candidates for the Geolonia extension:
 
 ## What did not fit
 
-- **Length.** 10,700 words against the plugin's 800 to 7,000. The eight
+- **Length.** about 9,900 words against the plugin's 800 to 7,000. The eight
   required dimensions for each of six families make 48 matrix rows, 31 of
   them "N/A". The validator warns; nothing was cut.
 - **Prose that is both a disclaimer and a property boundary.** Who may
@@ -187,6 +187,35 @@ Re-run after the answers: the four items that escalated on an assumption
 write access, pull request code in CI) now close, and the two about free
 text (#125 and the steered answer) move to
 `OUT-OF-MODEL: non-default-build`. 9 of 18 close, none escalates.
+
+## Self-review before ready
+
+A fresh subagent on a different model (Claude Sonnet) reviewed the whole PR
+with `code-review-expert --report`. It found no blocking problem and every
+`file:line` citation correct, and it raised two claims that reached further
+than the code and about fifteen smaller corrections. All were fixed in the
+model except the CSS-escape note on the SVG style filter, which the page's
+CSP bounds:
+
+- `P-CI-NO-SECRETS-ON-PR` said `CI` is the only workflow a pull request
+  triggers; the organisation's required Security Suite workflow, CodeQL and
+  DCO run too. Now "the only workflow of this repository".
+- `P-READ-ROUTES-FIXED` said decision ids read back are checked; only the
+  cleanup checks them. Narrowed to what visitors control, with tenant
+  writers as the off-switch.
+- `D-BROKER-TENANT-WRITERS` gained three abilities: forging a prepared
+  report's text into a public issue, storing decision ids that reach
+  Pointsman paths, and a report without `createdAt` that is never deleted.
+- The README still called free text a supported option; its Limits and
+  Setup now say development only. The JSON marks the development-only
+  variants `discouraged`.
+- Cost and rate claims were made approximate: reruns, retries and the
+  uncached read routes on workers.dev are outside the daily count.
+
+Lesson for the next model: read the checks GitHub shows on the PR itself
+(`gh pr checks`), not only `.github/workflows/`, before claiming which
+workflows a pull request runs; and check every id the code puts into a URL,
+not only those that come from the request.
 
 ## Candidate issues (not in the model)
 

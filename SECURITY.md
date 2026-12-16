@@ -22,8 +22,8 @@ This repository has a threat model, [`threat-model.md`](threat-model.md),
 that states what the roads demo promises, what it deliberately does not
 promise, and what the operator owns. A report is triaged against it:
 
-- A report that violates a property the model claims (§1.11) is a valid
-  finding and is fixed.
+- A report that violates a property the model claims (§1.11) is treated as a
+  valid finding.
 - A report about something the model states it does not provide (§1.12),
   about code it marks out of scope (§1.3), about a configuration it marks
   development only (§1.6, for example free text), or about an adversary it

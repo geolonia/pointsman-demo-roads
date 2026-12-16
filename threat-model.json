@@ -6,7 +6,7 @@
   "scope_subpath": null,
   "description": "The roads demo shows Pointsman on a FIWARE data platform. A visitor picks a prepared road restriction report (in development, with free text on, a visitor may write one); the Worker stores it as a `RoadRestriction` entity in the GeonicDB context broker; the broker notifies the Worker, whose bridge asks Pointsman to check it; reports that need a person become GitHub issues here, and team members answer them with `/publish` or `/reject`. Everything is deleted after a day.",
   "confidence": {
-    "documented": 207,
+    "documented": 208,
     "inferred": 0
   },
   "components": [
@@ -333,16 +333,16 @@
     {
       "name": "TURNSTILE_SECRET and TURNSTILE_SITE_KEY (free text)",
       "default": "unset: prepared reports only",
-      "effect": "preserves P-FREE-TEXT-GATED",
-      "discouraged": false,
+      "effect": "preserves P-FREE-TEXT-GATED; development only",
+      "discouraged": true,
       "provenance": "documented",
       "source": "maintainer ruling, 2026-12"
     },
     {
       "name": "BRIDGE_QUEUE binding",
       "default": "set in wrangler.jsonc",
-      "effect": "preserves P-NOTIFY-SECRET-ROUTES",
-      "discouraged": false,
+      "effect": "preserves P-NOTIFY-SECRET-ROUTES; development only",
+      "discouraged": true,
       "provenance": "documented",
       "source": "maintainer ruling, 2026-12"
     },
@@ -381,8 +381,8 @@
     {
       "name": "engine/ as a link to a local checkout",
       "default": "none",
-      "effect": "voids P-ENGINE-PIN-FIXED",
-      "discouraged": false,
+      "effect": "voids P-ENGINE-PIN-FIXED; development only",
+      "discouraged": true,
       "provenance": "documented",
       "source": "scripts/fetch-engine.mjs comment: a link is for development"
     }
@@ -455,9 +455,9 @@
       "property": "P-READ-ROUTES-FIXED",
       "violation_symptom": "x-path-injection",
       "severity_tier": "security",
-      "conditions": "the read routes and the resolve route forward only fixed paths to Pointsman and the broker: a report id must match urn:ngsi-ld:RoadRestriction:demo- and a UUID, format and lang must be one of two values each, and a decision id read back must be letters, digits and dashes",
+      "conditions": "no part of a visitor's request becomes a path to Pointsman or the broker: a report id in the path must match urn:ngsi-ld:RoadRestriction:demo- and a UUID, and format and lang must be one of two values each. Decision ids that the Worker reads back from the broker or KV and puts into Pointsman paths are data the bridge wrote and are not checked again, except in the cleanup's walk",
       "provenance": "documented",
-      "source": "src/index.ts comment: no path parts reach Pointsman"
+      "source": "src/index.ts function api"
     },
     {
       "property": "P-PAGE-TEXT-ONLY",
@@ -479,7 +479,7 @@
       "property": "P-CI-NO-SECRETS-ON-PR",
       "violation_symptom": "info-leak",
       "severity_tier": "security",
-      "conditions": "the CI workflow, the only one a pull request triggers, runs with contents: read, keeps no credentials in the checkout and uses no secrets; the examples check, which holds POINTSMAN_CHECK_TOKEN, runs only on its schedule or by hand",
+      "conditions": "the CI workflow, the only workflow of this repository a pull request triggers, runs with contents: read, keeps no credentials in the checkout and uses no secrets; the examples check, which holds POINTSMAN_CHECK_TOKEN, runs only on its schedule or by hand",
       "provenance": "documented",
       "source": ".github/workflows/examples-check.yml header comment: no pull request trigger"
     },
@@ -487,7 +487,7 @@
       "property": "P-DAILY-REPORT-CEILING",
       "violation_symptom": "x-cost-overrun",
       "severity_tier": "correctness",
-      "conditions": "at most DAILY_LIMIT reports a UTC day are accepted, counted in a Durable Object that holds under parallel requests; a report the broker refused gives its slot back, and when the counter cannot be reached, reports are refused. Each report is at most three Pointsman calls, two with the model",
+      "conditions": "at most DAILY_LIMIT reports a UTC day are accepted, counted in a Durable Object that holds under parallel requests; a report the broker refused gives its slot back, and when the counter cannot be reached, reports are refused. Each accepted report makes its first check and at most two further checks; reruns after a person's answer and queue retries come on top",
       "provenance": "documented",
       "source": "README section Limits"
     },
@@ -495,7 +495,7 @@
       "property": "P-PER-VISITOR-RATE",
       "violation_symptom": "x-cost-overrun",
       "severity_tier": "correctness",
-      "conditions": "at most 10 report or resolve requests per address and minute",
+      "conditions": "about 10 report or resolve requests per address and minute; the platform's rate limit is counted per location and is approximate",
       "provenance": "documented",
       "source": "README section Limits"
     },
@@ -527,7 +527,7 @@
       "property": "P-ERRORS-NO-REPORT-TEXT",
       "violation_symptom": "info-leak",
       "severity_tier": "correctness",
-      "conditions": "broker errors carry only the status, because bodies may echo report text; the Worker's error answers are fixed strings",
+      "conditions": "broker errors carry only the status, because bodies may echo report text; the Worker's error answers are fixed strings or a status code, and the one echo, \"Not understood\", quotes a reviewer's own comment line back to the issue",
       "provenance": "documented",
       "source": "src/broker.ts class BrokerError comment"
     }
@@ -563,7 +563,7 @@
     },
     {
       "property": "D-RATE-LIMIT-PRECISION",
-      "reason": "per-person limits: limits are per address or IPv6 /64, so someone with many addresses can use up the day's reports and issues and keep others out until the UTC day ends. Boundary: demo-api, demo-bridge-host, demo-github; the daily totals still hold. Basis: stated",
+      "reason": "per-person limits: limits are per address or IPv6 /64, so someone with many addresses can use up the day's reports and issues and keep others out until the UTC day ends; the read routes that call Pointsman (/api/stats, /api/graph, /api/decisions) have no limit of their own and are not cached on workers.dev. Boundary: demo-api, demo-bridge-host, demo-github; the daily totals still hold. Basis: stated",
       "false_friend": false,
       "provenance": "documented",
       "source": "README section Limits: someone with many addresses can still use up the day's issues"
@@ -591,7 +591,7 @@
     },
     {
       "property": "D-BROKER-TENANT-WRITERS",
-      "reason": "protection against holders of the broker tenant key: they can create reports past Turnstile and the limits, resolve reviews and name reviewedBy. Boundary: demo-api, demo-bridge-host, demo-github; the engine's D-BRIDGE-BROKER-ACCESS-CONTROL. Basis: stated",
+      "reason": "protection against holders of the broker tenant key: they can create reports past Turnstile and the limits, resolve reviews and name reviewedBy, mark any text as a prepared report so it goes into a public issue, store decision ids that the Worker puts into Pointsman paths, and create a report without a readable createdAt, which the cleanup never deletes. Boundary: demo-api, demo-bridge-host, demo-github; the engine's D-BRIDGE-BROKER-ACCESS-CONTROL. Basis: stated",
       "false_friend": false,
       "provenance": "documented",
       "source": "README How it works item 7: any app that writes the result resolves the review"
@@ -626,10 +626,10 @@
     },
     {
       "property": "D-PUBLIC-IDENTIFIERS",
-      "reason": "secrecy of the settings in wrangler.jsonc: the GitHub App and installation ids, the Pointsman and broker URLs, the tenant name, the Turnstile site key. Boundary: demo-build, demo-api; secrets are the README's list. Basis: stated",
+      "reason": "secrecy of the settings in wrangler.jsonc (the GitHub App and installation ids, the Pointsman and broker URLs, the tenant name) and of what /api/config serves. Boundary: demo-build, demo-api; secrets are the README's list. Basis: stated",
       "false_friend": false,
       "provenance": "documented",
-      "source": "README section Setup: secrets are set with wrangler secret put"
+      "source": "wrangler.jsonc vars"
     }
   ],
   "attack_classes": [
