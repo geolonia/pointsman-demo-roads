@@ -386,7 +386,7 @@ issue reports per visitor per day *(documented, README section Limits)*.
 | demo-github | reference-lifecycle | N/A | the KV issue record expires after two days | §1.7 | *(documented, src/index.ts constant KV_TTL)* |
 | demo-github | concurrency-reentrancy | disclaimed | a redelivered webhook runs the command again | §1.12 `D-WEBHOOK-DELIVERY` | *(maintainer, 2026-12)* |
 | demo-github | resource-complexity | claimed | a person who may not review gets one answer per issue and day | §1.11 `P-ISSUE-CEILING` | *(documented, README section Limits)* |
-| demo-github | x-published-text | claimed | issues carry only the repository's prepared texts and the model's answers | §1.11 `P-NO-VISITOR-TEXT-TO-GITHUB` | *(documented, README How it works item 3)* |
+| demo-github | x-published-text | claimed | issues for visitors' reports carry only the repository's prepared texts and the model's answers; a tenant writer can mark any text as prepared and so put it into an issue (`D-BROKER-TENANT-WRITERS`) | §1.11 `P-NO-VISITOR-TEXT-TO-GITHUB` | *(documented, README How it works item 3)* |
 | demo-github | x-cost-exposure | claimed | at most `DAILY_ISSUE_LIMIT` issues a day | §1.11 `P-ISSUE-CEILING` | *(documented, README section Limits)* |
 | demo-cleanup | numeric-domain | N/A | time comparisons only | §1.7 | *(documented, src/index.ts constant KEEP_MS)* |
 | demo-cleanup | failure-atomicity | claimed | a failure is logged and tried again the next hour; the run goes on; a failed Task delete is not tried again (`D-DELETION-EXCEPTIONS`) | §1.11 `P-DELETE-AFTER-A-DAY` | *(documented, README section Limits)* |

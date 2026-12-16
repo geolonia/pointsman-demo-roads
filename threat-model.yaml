@@ -2,7 +2,7 @@
 # Generated from the prose tables; regenerate whenever the prose changes.
 schema: threat-model-sidecar/v2
 project: pointsman-demo-roads
-prose_version: threat-model.md@sha256:e87ed9cf3789db1ce7e6dce59d4169b949b80f79647756fb22c61bceb929d985
+prose_version: threat-model.md@sha256:21fe6b4ac6bf8505f55dd5a738b12f99a16262cbb20ea49ae83f8bbe307a0e6e
 model_status: accepted
 triage_policy: strict
 confidence:
@@ -575,7 +575,8 @@ contract_dimensions:
 - component: demo-github
   dimension: x-published-text
   status: claimed
-  conditions: issues carry only the repository's prepared texts and the model's answers
+  conditions: issues for visitors' reports carry only the repository's prepared texts and the model's answers; a tenant writer
+    can mark any text as prepared and so put it into an issue (D-BROKER-TENANT-WRITERS)
   property_id: P-NO-VISITOR-TEXT-TO-GITHUB
   provenance:
     kind: documented
