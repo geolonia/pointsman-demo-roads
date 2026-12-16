@@ -15,7 +15,8 @@
   commit `9885d60a78317f5ffdcc736f26899ea00ee8c1e6`, release `v0.24.2`. A
   move of that pin alone does not re-bind this model (§1.16).
 - **Date / author**: 2026-12-16, drafted with AI assistance for the
-  maintainer of the Pointsman repositories. Not yet reviewed.
+  maintainer of the Pointsman repositories, who answered all 22 open
+  questions in one batch on 2026-12-16.
 - **Generation metadata**:
   - Model/agent: Claude Opus 5.5 in Claude Code (desktop app).
   - Effort level: low.
@@ -28,34 +29,38 @@
     the workflows and the build) and G (meta).
 - **Reporting cross-reference**: findings against a §1.11 property are
   reported privately through GitHub's private vulnerability reporting for
-  this repository, which is switched on, or the organisation's default
-  security policy *(assumption, Q5)*. Findings that §1.3, §1.10 or §1.12
+  this repository, which is switched on, as `SECURITY.md` says
+  *(maintainer, 2026-12)*. Findings that §1.3, §1.10 or §1.12
   cover are answered by citing this document.
-- **Status**: unratified draft, 2026-12-16. An **inferred** claim may
-  escalate a report but never close it, and an **assumption** closes nothing
-  under the `strict` policy below.
-- **Triage policy**: `strict` *(assumption, Q22)*.
+- **Status**: accepted, 2026-12-16: no claim is left inferred or an
+  assumption. An **inferred** claim would escalate a report and never close
+  it, and an **assumption** closes nothing under the `strict` policy below.
+- **Triage policy**: `strict` *(maintainer, 2026-12)*.
 - **Provenance legend**: *documented* = stated in a maintainer-authored
   source of this repository or of the engine, cited by section or comment;
-  *maintainer* = a dated answer to a §1.18 question; *assumption* = a
+  *maintainer* = a dated answer of the maintainer to a question of the draft
+  (listed in `docs/threat-model-pilot-notes.md`); *assumption* = a
   conservative default the author applies now, tied to a §1.18 question;
   *inferred* = an open question, tied to a §1.18 question.
 - **Glossary**: see "Appendix A: glossary" at the end.
-- **Draft confidence**: 172 documented / 0 maintainer / 0 inferred / 32 assumption.
+- **Draft confidence**: 166 documented / 41 maintainer / 0 inferred / 0 assumption.
 - **Backtest note**: an 18-item corpus in 7 clusters: 9 items carry a real
   historical outcome (the issues of the review of November 2026 that touch
   the deployed contract, and one dependency advisory fixed by a version
-  bump), 9 are synthesized. Histogram: 9 `VALID`, 4
-  `BY-DESIGN: property-disclaimed` (closed), 3
-  `BY-DESIGN: property-disclaimed` (escalated), 1
+  bump), 9 are synthesized. Re-run on 2026-12-16 after the maintainer's
+  answers. Histogram: 9 `VALID`, 5 `BY-DESIGN: property-disclaimed`
+  (closed), 2 `OUT-OF-MODEL: non-default-build` (closed), 1
   `OUT-OF-MODEL: dependency-contract` (closed), 1
-  `OUT-OF-MODEL: adversary-not-in-scope` (escalated). Of the 8
+  `OUT-OF-MODEL: adversary-not-in-scope` (closed). Of the 8
   historically-fixed items, 1 routes to a closing disposition (the fail-safe
   figure): the MapLibre advisory, which routes to
   `OUT-OF-MODEL: dependency-contract` because the fix was the version bump
-  §1.9 asks for. 5 of 18 items close; 4 escalate on an assumption. No
-  contradiction with a §1.18 question was found. The routing table is
-  producer-side and not in the repository.
+  §1.9 asks for. 9 of 18 items close and none escalates. The answers moved
+  six items: the four that escalated on an assumption now close, and the
+  two about free text (issue 125 and a steered free-text answer) move from
+  `BY-DESIGN` to `OUT-OF-MODEL: non-default-build`, because free text is
+  development only. The routing table is producer-side and not in the
+  repository.
 - **Sibling models**: the engine model, `threat-model.md` in
   `geolonia/pointsman` at commit
   `64e8c7796b99e975d1658f52634dccaeb19c32c7` (pointsman#382), bound to
@@ -67,10 +72,11 @@
   the engine model for the rest. This repository runs the bridge of the
   release its `engine.json` pins, which is older than the engine model's
   binding; a bridge finding is triaged in `geolonia/pointsman` against the
-  engine model by that model's own binding rule *(assumption, Q6)*.
+  engine model by that model's own binding rule *(maintainer, 2026-12)*.
 
 The roads demo shows Pointsman on a FIWARE data platform. A visitor picks a
-prepared road restriction report (or, when it is switched on, writes one);
+prepared road restriction report (in development, with free text on, a
+visitor may write one);
 the Worker stores it as a `RoadRestriction` entity in the GeonicDB context
 broker; the broker notifies the Worker, whose bridge asks Pointsman to check
 it; reports that need a person become GitHub issues here, and team members
@@ -121,7 +127,7 @@ day.
 The demo's intended use is to show visitors, who know nothing about FIWARE
 or AI, how Pointsman checks reports before they are published *(documented,
 README section The page)*. It is a demo: one deployment, public data,
-deleted after a day, no promise of availability *(assumption, Q1)*. The
+deleted after a day, no promise of availability *(maintainer, 2026-12)*. The
 same Worker answers on the custom domain and on
 `pointsman-demo-roads.geolonia.workers.dev` *(documented, wrangler.jsonc
 comment on routes)*.
@@ -130,13 +136,15 @@ Operational state that matters for threats, as of 2026-12-16: free text is
 off in production (the live `GET /api/config` answers `freeText: false`,
 because no Turnstile keys are set), so only the prepared reports of
 `src/reports.ts` reach the model *(documented, issue 125: free text is off
-today)*.
+today)*. Free text is development only until issue 125 is decided, so a
+report that needs it switched on is out of model (§1.6)
+*(maintainer, 2026-12)*.
 
 Roles, as this model uses them:
 
 - **Visitor**: anyone on the page or calling `/api/*`. Holds no credential.
-  Picks a prepared report, or writes a free-text report when free text is
-  on; this makes the visitor the *state author* of the engine model.
+  Picks a prepared report; in development, with free text on, writes one.
+  This makes the visitor the *state author* of the engine model.
   Untrusted *(documented, README section Limits)*.
 - **Visitor with a report key**: the visitor who sent a prepared report
   gets a random key and may decide that report once, while it waits for a
@@ -146,7 +154,8 @@ Roles, as this model uses them:
 - **Reviewer**: a commenter whose `author_association` on the issue is
   `OWNER`, `MEMBER` or `COLLABORATOR`; GitHub reports `MEMBER` for every
   member of the organisation, whether or not they can write to this
-  repository *(assumption, Q2)*. Trusted to publish or reject demo reports.
+  repository *(maintainer, 2026-12)*. Trusted to publish or reject demo
+  reports; narrowing this to write access is issue 169.
 - **Broker tenant writer**: whoever holds the API key of the broker tenant
   `pointsman_demo`: this Worker, the operator's scripts, and any app the
   operator gives the key to. Can create reports, resolve reviews and
@@ -202,15 +211,15 @@ Roles, as this model uses them:
 - **Threats not defended against**, each with a reason:
   - A person with the Cloudflare account, the Worker's secrets, the broker
     key or merge rights on `main` has already won: they can deploy any code
-    or write any entity *(assumption, Q17)*.
+    or write any entity *(maintainer, 2026-12)*.
   - The Cloudflare platform (Workers isolation, KV, Durable Objects, Rate
     Limiting, Queues, Cache API, Workers Builds) and GitHub are trusted;
-    their faults are their own *(assumption, Q17)*.
+    their faults are their own *(maintainer, 2026-12)*.
   - Network observers: every outbound call is https, and `checkEnv`
     refuses a non-https Pointsman or broker URL except on localhost
     *(documented, src/env.ts function checkEnv)*.
   - Availability: the demo makes no uptime promise; a limit reached or a
-    collaborator down shows an error on the page *(assumption, Q1)*.
+    collaborator down shows an error on the page *(maintainer, 2026-12)*.
   - Correctness of the model's answers: prepared reports can stop giving
     their expected action after a model update *(documented, README section
     Examples check)*.
@@ -221,7 +230,7 @@ Roles, as this model uses them:
 
 ```mermaid
 flowchart LR
-  V["Visitor (untrusted)"] -->|"/api/* : prepared id, or free text + Turnstile"| W["Demo Worker"]
+  V["Visitor (untrusted)"] -->|"/api/* : prepared id (free text + Turnstile in development)"| W["Demo Worker"]
   W -->|"create RoadRestriction"| B["GeonicDB tenant"]
   B -->|"/notify, /reviews + x-bridge-secret"| W
   W -->|"decide, resolve, feedback, close (token)"| P["Pointsman + Workers AI"]
@@ -242,8 +251,8 @@ Reachability preconditions:
 - A finding in `demo-api` is in model if a visitor can reach it with an
   HTTP request to `/api/*` *(documented, README section API for the page)*.
 - A finding in `demo-bridge-host` is in model if it is reachable from a
-  notification that carries the secret, or from report text a visitor can
-  write *(documented, README section How it works)*.
+  notification that carries the secret, or from report text in the broker
+  *(documented, README section How it works)*.
 - A finding in `demo-github` is in model if it is reachable from a comment
   on a public issue of this repository *(documented, README How it works
   item 6)*.
@@ -272,11 +281,11 @@ current browser.
 
 | Effect | Stance | Components | Conditions | Provenance |
 | --- | --- | --- | --- | --- |
-| outbound-network | present | demo-api, demo-bridge-host, demo-github, demo-cleanup | only to `POINTSMAN_URL`, `BROKER_URL`, `api.github.com` and `challenges.cloudflare.com` | *(assumption, Q4)* |
-| child-processes | absent | demo-api, demo-bridge-host, demo-github, demo-cleanup | the Worker runtime has none | *(assumption, Q4)* |
-| storage-writes | present | demo-api, demo-bridge-host, demo-github, demo-cleanup | KV `DEMO` keys `report:`, `issue:`, `decision-issue:`, `decision-pending:`, `issue-limited:`, `review-close:`, each with a time to live; Durable Object counters; the Cache API for read routes | *(assumption, Q4)* |
+| outbound-network | present | demo-api, demo-bridge-host, demo-github, demo-cleanup | only to `POINTSMAN_URL`, `BROKER_URL`, `api.github.com` and `challenges.cloudflare.com` | *(maintainer, 2026-12)* |
+| child-processes | absent | demo-api, demo-bridge-host, demo-github, demo-cleanup | the Worker runtime has none | *(maintainer, 2026-12)* |
+| storage-writes | present | demo-api, demo-bridge-host, demo-github, demo-cleanup | KV `DEMO` keys `report:`, `issue:`, `decision-issue:`, `decision-pending:`, `issue-limited:`, `review-close:`, each with a time to live; Durable Object counters; the Cache API for read routes | *(maintainer, 2026-12)* |
 | visitor-address-kept | present | demo-api | the IPv4 address or IPv6 /64 is a key in the visitors counter, deleted by its alarm after two days | *(documented, README section Limits: the visitor's address is kept only there)* |
-| logging | present | demo-api, demo-bridge-host, demo-github, demo-cleanup | `console.error` and `console.warn` with entity ids, decision ids, issue numbers and status codes; broker errors carry the status only; platform observability is on | *(assumption, Q21)* |
+| logging | present | demo-api, demo-bridge-host, demo-github, demo-cleanup | `console.error` and `console.warn` with entity ids, decision ids, issue numbers and status codes; broker errors carry the status only; platform observability is on | *(maintainer, 2026-12)* |
 | github-writes | present | demo-bridge-host, demo-github, demo-cleanup | issues, comments, labels and closing, through the GitHub App, on this repository only | *(documented, src/github.ts header comment)* |
 | browser-requests | present | demo-page | the page loads MapLibre and PMTiles from unpkg with integrity hashes, fonts from Google, tiles and shelter data from GSI | *(documented, site/_headers comment)* |
 
@@ -284,9 +293,9 @@ current browser.
 
 | Setting | Default in the repository | Security effect | Support posture | Provenance |
 | --- | --- | --- | --- | --- |
-| `TURNSTILE_SECRET` and `TURNSTILE_SITE_KEY` (free text) | unset: prepared reports only | set, visitors may send free text that reaches the model, the public list and possibly the residents' map | supported; off in production today; the limits of issue 125 apply when on | *(assumption, Q3)* |
-| `BRIDGE_QUEUE` binding | set in `wrangler.jsonc` | unset, `/notify` handles entities in the request and a failure is retried by the broker | supported for development only | *(assumption, Q3)* |
-| `ALLOWED_ORIGINS` | the two addresses of the page and `http://localhost:8787` | origins whose browsers get CORS answers; requests without an `Origin` header are answered too | supported as shipped | *(assumption, Q3)* |
+| `TURNSTILE_SECRET` and `TURNSTILE_SITE_KEY` (free text) | unset: prepared reports only | set, visitors may send free text that reaches the model, the public list and possibly the residents' map | development only until issue 125 is decided; off in production | *(maintainer, 2026-12)* |
+| `BRIDGE_QUEUE` binding | set in `wrangler.jsonc` | unset, `/notify` handles entities in the request and a failure is retried by the broker | development only | *(maintainer, 2026-12)* |
+| `ALLOWED_ORIGINS` | the two addresses of the page and `http://localhost:8787` | origins whose browsers get CORS answers; requests without an `Origin` header are answered too | supported as shipped; dropping the localhost origin is a candidate issue | *(maintainer, 2026-12)* |
 | `DAILY_LIMIT`, `DAILY_ISSUE_LIMIT` | 300 and 20 | caps on reports and issues a UTC day | supported; any positive number | *(documented, src/env.ts function checkEnv)* |
 | `workers_dev` | on | a second address for the same Worker | supported | *(documented, wrangler.jsonc comment on routes)* |
 | Workers Builds preview builds | off, outside the repository | on, pull request code would run against the real broker and GitHub | unsupported | *(documented, README section Deployment: previews would run pull request code)* |
@@ -303,17 +312,17 @@ static files are served by the platform and have no operand.
 | Entry point | Input operand | Attacker-controllable? | Control kind | Caller must enforce | Provenance |
 | --- | --- | --- | --- | --- | --- |
 | `POST /api/reports` | `prepared` and `lang` | yes | data | none — `P-FREE-TEXT-GATED` | *(documented, src/reports.ts function parseReport)* |
-| `POST /api/reports` | free-text `roadName`, `status`, `description`, `location` | yes | data, size | readers of the report text treat it as untrusted; the operator keeps free text off until issue 125 is resolved | *(documented, issue 125 and README section Limits)* |
+| `POST /api/reports` | free-text `roadName`, `status`, `description`, `location` | yes, in development only | data, size | readers of the report text treat it as untrusted; the operator keeps free text off in production, where it is development only until issue 125 is decided | *(documented, issue 125 and README section Limits)* |
 | `POST /api/reports` | `turnstile` token | yes | data | none — `P-FREE-TEXT-GATED` | *(documented, README section Limits)* |
 | `POST /api/reports`, `POST /api/reports/{id}/resolve` | `cf-connecting-ip`, set by the platform | partly: a visitor with many addresses | rate | none — `P-PER-VISITOR-RATE` | *(documented, README section Limits)* |
-| `POST /api/reports`, `POST /api/reports/{id}/resolve` | body size | yes | size | the platform's request size limit bounds the body | *(assumption, Q9)* |
+| `POST /api/reports`, `POST /api/reports/{id}/resolve` | body size | yes | size | the platform's request size limit bounds the body | *(maintainer, 2026-12)* |
 | `POST /api/reports/{id}/resolve` | `{id}` in the path | yes | resource-name | none — `P-READ-ROUTES-FIXED` | *(documented, README section API for the page)* |
 | `POST /api/reports/{id}/resolve` | `action`, `key` | yes | data | none — `P-VISITOR-DECIDES-OWN-PREPARED` | *(documented, README section API for the page)* |
 | `GET /api/reports`, `GET /api/reports/{id}`, `GET /api/decisions`, `GET /api/stats`, `GET /api/config` | the path and the report id | yes | resource-name | visitors write no personal data: every report is public | *(documented, README section Limits: do not write personal data)* |
 | `GET /api/graph` | `format`, `lang` | yes | data | none — `P-READ-ROUTES-FIXED` | *(documented, README section API for the page)* |
-| every `/api/*` route and `OPTIONS` | `Origin` header | yes | data | nothing relies on CORS: the API holds no per-user data | *(assumption, Q10)* |
+| every `/api/*` route and `OPTIONS` | `Origin` header | yes | data | nothing relies on CORS: the API holds no per-user data | *(maintainer, 2026-12)* |
 | `POST /notify`, `POST /reviews` | `x-bridge-secret` header | yes | data | none — `P-NOTIFY-SECRET-ROUTES` | *(documented, README section Setup, the NOTIFY_SECRET row)* |
-| `POST /notify`, queue messages | the notified entity's attributes, read from the broker | yes, by a visitor through the report text | data | readers of the report text treat it as untrusted; the operator keeps free text off until issue 125 is resolved | *(documented, issue 125)* |
+| `POST /notify`, queue messages | the notified entity's attributes, read from the broker | partly: the repository's prepared texts in production, a visitor's text in development, any text from a tenant writer | data | readers of the report text treat it as untrusted; the operator keeps free text off in production, where it is development only until issue 125 is decided | *(documented, issue 125)* |
 | queue `pointsman-demo-bridge` | message body, written by the bridge | no | serialized-state | none — `P-NOTIFY-SECRET-ROUTES` | *(documented, README: the Worker puts the id and type on a queue)* |
 | `POST /github/webhook` | `x-hub-signature-256` | yes | data | none — `P-WEBHOOK-SIGNED` | *(documented, src/github.ts function verifyWebhook comment)* |
 | `POST /github/webhook` | the comment body | yes, any GitHub account | data | none — `P-REVIEWERS-ONLY` | *(documented, src/review.ts header comment)* |
@@ -329,7 +338,7 @@ Free-text reports: a description of 5 to 300 characters, a road name of at
 most 60, a Point or a LineString of 2 to 20 positions inside the demo area
 *(documented, src/reports.ts LIMITS and parseGeometry)*. The body is read
 whole before these checks; the Worker sets no body limit of its own
-*(assumption, Q9)*. Rates: 10 report or resolve requests per address and
+*(maintainer, 2026-12)*. Rates: 10 report or resolve requests per address and
 minute, `DAILY_LIMIT` reports and `DAILY_ISSUE_LIMIT` issues per UTC day, 2
 issue reports per visitor per day *(documented, README section Limits)*.
 
@@ -344,9 +353,9 @@ issue reports per visitor per day *(documented, README section Limits)*.
 | demo-api | serialization-reconstruction | N/A | KV records and entities are read back as plain JSON values; no classes are rebuilt | §1.7 | *(documented, src/index.ts interface ReportRecord comment)* |
 | demo-api | reference-lifecycle | N/A | no references outlive a request; ids name broker entities | §1.7 | *(documented, src/index.ts interface ReportRecord comment)* |
 | demo-api | concurrency-reentrancy | claimed | the daily counters hold under parallel requests | §1.11 `P-DAILY-REPORT-CEILING` | *(documented, src/limits.ts header comment)* |
-| demo-api | resource-complexity | disclaimed | no body size limit of the Worker's own | §1.12 `D-BODY-SIZE` | *(assumption, Q9)* |
-| demo-api | x-prompt-injection | disclaimed | free text reaches the model when free text is on | §1.12 `D-PROMPT-INJECTION` | *(documented, issue 125)* |
-| demo-api | x-published-text | disclaimed | every report's text is public on the API and the page | §1.12 `D-REPORTS-PUBLIC` | *(documented, issue 125)* |
+| demo-api | resource-complexity | disclaimed | no body size limit of the Worker's own | §1.12 `D-BODY-SIZE` | *(maintainer, 2026-12)* |
+| demo-api | x-prompt-injection | disclaimed | in production only the repository's prepared texts reach the model; free text is development only | §1.12 `D-PROMPT-INJECTION` | *(maintainer, 2026-12)* |
+| demo-api | x-published-text | disclaimed | every report is public on the API and the page; in production its text is the repository's own | §1.12 `D-REPORTS-PUBLIC` | *(maintainer, 2026-12)* |
 | demo-api | x-cost-exposure | claimed | at most `DAILY_LIMIT` reports a day reach Pointsman | §1.11 `P-DAILY-REPORT-CEILING` | *(documented, README section Limits)* |
 | demo-bridge-host | numeric-domain | N/A | no arithmetic on input; retry delays come from the engine | §1.3 | *(documented, src/index.ts queue comment)* |
 | demo-bridge-host | failure-atomicity | disclaimed | the issue and the Alert after a decision are not tried again | §1.12 `D-ISSUE-ALERT-BEST-EFFORT` | *(documented, README section How it works: not tried again)* |
@@ -356,14 +365,14 @@ issue reports per visitor per day *(documented, README section Limits)*.
 | demo-bridge-host | reference-lifecycle | N/A | no references outlive a message | §1.7 | *(documented, README: the queue handler reads the entity from the broker)* |
 | demo-bridge-host | concurrency-reentrancy | claimed | a retried notification does not open a second issue | §1.11 `P-ISSUE-FOR-PREPARED` | *(documented, src/index.ts comment: must not open a second issue)* |
 | demo-bridge-host | resource-complexity | N/A | the work per message is fixed: at most three reads of the broker for an issue or an Alert | §1.7 | *(documented, src/index.ts function openIssue comment)* |
-| demo-bridge-host | x-prompt-injection | disclaimed | the report text reaches the model through the bridge, and the Alert description | §1.12 `D-PROMPT-INJECTION` | *(documented, issue 125)* |
+| demo-bridge-host | x-prompt-injection | disclaimed | the report text reaches the model through the bridge, and the Alert description; in production it is a prepared text or a tenant writer's | §1.12 `D-PROMPT-INJECTION` | *(maintainer, 2026-12)* |
 | demo-github | numeric-domain | N/A | issue numbers come from the signed payload | §1.7 | *(documented, src/github.ts function verifyWebhook comment)* |
-| demo-github | failure-atomicity | disclaimed | no atomicity across the writes to Pointsman, the broker, KV and GitHub | §1.12 `D-WEBHOOK-DELIVERY` | *(assumption, Q12)* |
+| demo-github | failure-atomicity | disclaimed | no atomicity across the writes to Pointsman, the broker, KV and GitHub | §1.12 `D-WEBHOOK-DELIVERY` | *(maintainer, 2026-12)* |
 | demo-github | recursive-cyclic-topology | N/A | commands are read line by line from the comment | §1.7 | *(documented, src/review.ts function parseCommand)* |
 | demo-github | callback-execution | N/A | no code from comments runs | §1.7 | *(documented, src/review.ts function parseCommand)* |
 | demo-github | serialization-reconstruction | N/A | the issue record in KV is plain JSON written by this Worker | §1.7 | *(documented, src/index.ts interface IssueRecord)* |
 | demo-github | reference-lifecycle | N/A | the KV issue record expires after two days | §1.7 | *(documented, src/index.ts constant KV_TTL)* |
-| demo-github | concurrency-reentrancy | disclaimed | a redelivered webhook runs the command again | §1.12 `D-WEBHOOK-DELIVERY` | *(assumption, Q12)* |
+| demo-github | concurrency-reentrancy | disclaimed | a redelivered webhook runs the command again | §1.12 `D-WEBHOOK-DELIVERY` | *(maintainer, 2026-12)* |
 | demo-github | resource-complexity | claimed | a person who may not review gets one answer per issue and day | §1.11 `P-ISSUE-CEILING` | *(documented, README section Limits)* |
 | demo-github | x-published-text | claimed | issues carry only the repository's prepared texts and the model's answers | §1.11 `P-NO-VISITOR-TEXT-TO-GITHUB` | *(documented, README How it works item 3)* |
 | demo-github | x-cost-exposure | claimed | at most `DAILY_ISSUE_LIMIT` issues a day | §1.11 `P-ISSUE-CEILING` | *(documented, README section Limits)* |
@@ -397,7 +406,7 @@ issue reports per visitor per day *(documented, README section Limits)*.
 
 | Output channel | Component | Taint | Downstream must not assume | Provenance |
 | --- | --- | --- | --- | --- |
-| `GET /api/*` JSON: report text, location, answers, NGSI-LD data | demo-api | same as input: the report text is exactly as untrusted as the visitor who wrote it; nothing is escaped or moderated | that the text is moderated, true, or safe to put into HTML (`D-REPORTS-PUBLIC`) | *(documented, issue 125: shown without moderation)* |
+| `GET /api/*` JSON: report text, location, answers, NGSI-LD data | demo-api | same as input: the report text is exactly as untrusted as whoever wrote it (in production the repository or a tenant writer); nothing is escaped or moderated | that the text is moderated, true, or safe to put into HTML (`D-REPORTS-PUBLIC`) | *(documented, issue 125: shown without moderation)* |
 | `GET /api/graph`: SVG or DMN from Pointsman, passed through | demo-api | constrained: served with `content-security-policy: default-src 'none'`; the page cleans the SVG (`P-PAGE-TEXT-ONLY`) | that a copy outside the page is cleaned | *(documented, src/index.ts function secured comment)* |
 | GitHub issues and comments | demo-bridge-host, demo-github | constrained: prepared texts, the model's answer values, rule numbers, GitHub user names (`P-NO-VISITOR-TEXT-TO-GITHUB`) | that a closed issue is deleted (`D-GITHUB-ISSUES-KEPT`) | *(documented, README How it works item 3)* |
 | broker entities: `RoadRestriction`, `Alert`, `Decision` corrections and `reviewedBy` | demo-api, demo-bridge-host, demo-github | same as input: the Alert's description ends with the report text; `reviewedBy` is `github:` plus the GitHub user name, or `demo:visitor` | that an Alert or a report text is safe for a reader app's HTML | *(documented, src/index.ts function createAlert comment)* |
@@ -409,8 +418,8 @@ issue reports per visitor per day *(documented, README section Limits)*.
 | Dependency | Relied on for | Violation triaged | Provenance |
 | --- | --- | --- | --- |
 | the engine at the `engine.json` commit, its bridge `packages/fiware` | checking `x-bridge-secret`, deciding, writing results, retries | in `geolonia/pointsman`, by the engine model | *(documented, scripts/fetch-engine.mjs header comment)* |
-| the Pointsman deployment | token scope of three profiles, reviews, stats, graph | in `geolonia/pointsman` (engine `P-TOKEN-SCOPE`) | *(assumption, Q16)* |
-| Workers AI, reached only through Pointsman | the model's answers, their time and cost bounds, confidentiality of the text | in `geolonia/pointsman` (engine `P-MODEL-CALL-BOUNDED`) | *(assumption, Q11)* |
+| the Pointsman deployment | token scope of three profiles, reviews, stats, graph | in `geolonia/pointsman` (engine `P-TOKEN-SCOPE`) | *(maintainer, 2026-12)* |
+| Workers AI, reached only through Pointsman | the model's answers, their time and cost bounds, confidentiality of the text | in `geolonia/pointsman` (engine `P-MODEL-CALL-BOUNDED`) | *(maintainer, 2026-12)* |
 | GeonicDB, tenant `pointsman_demo` | storing entities, notifications with the secret, tenant access control | upstream | *(documented, README section Setup, the BROKER_API_KEY row)* |
 | GitHub | signed webhooks, `author_association`, the App's scoped token | upstream | *(documented, src/github.ts header comment)* |
 | Cloudflare Workers, KV, Durable Objects, Rate Limiting, Queues, Cache API, static assets, Workers Builds | the runtime and the bindings | upstream | *(documented, README section Deployment)* |
@@ -420,7 +429,7 @@ issue reports per visitor per day *(documented, README section Limits)*.
 
 Routing rule: a dependency failing its own documented contract, with this
 repository's use conformant, is `OUT-OF-MODEL: dependency-contract`; this
-repository misusing a dependency is in model *(assumption, Q19)*. The
+repository misusing a dependency is in model *(maintainer, 2026-12)*. The
 Worker has runtime dependencies (the bridge from the engine); it is not a
 zero-dependency project *(documented, README section Development)*.
 
@@ -430,13 +439,13 @@ Deployment context: the one public deployment of §1.2.
 
 | Actor | In scope? | Capabilities held | Capabilities excluded | Goals | Provenance |
 | --- | --- | --- | --- | --- | --- |
-| anonymous visitor | yes | send prepared reports; send free text when it is on, after a Turnstile pass; many requests from the addresses they control; read every report on the API | holding any secret; writing to the broker directly; reviewing on GitHub; deciding another visitor's report | put text on the public map; use up quotas and model calls; make the App open issues; inject script into other visitors' pages | *(documented, README section Limits)* |
+| anonymous visitor | yes | send prepared reports; many requests from the addresses they control; read every report on the API | holding any secret; writing to the broker directly; reviewing on GitHub; deciding another visitor's report; sending free text, which is development only | put a report on the public map; use up quotas and model calls; make the App open issues; inject script into other visitors' pages | *(documented, README section Limits)* |
 | visitor with a report key | yes | decide their own prepared report once, while it waits for a person | deciding a free-text report or another visitor's report | publish their own report without a person | *(documented, README section API for the page)* |
 | GitHub commenter | yes | comment on any public issue; open issues | organisation membership; setting labels; write access | resolve a report; make the App comment in a loop | *(documented, src/review.ts header comment)* |
-| pull-request author | yes | open a pull request whose code runs in the `CI` workflow | the repository's secrets; a write token; merging without an approving review | get code deployed; take a secret | *(assumption, Q18)* |
-| reviewer, an organisation member or collaborator | no: trusted for reviews | publish or reject demo reports; correct answers | the Worker's secrets; deploying | n/a | *(assumption, Q2)* |
+| pull-request author | yes | open a pull request whose code runs in the `CI` workflow | the repository's secrets; a write token; merging without an approving review | get code deployed; take a secret | *(maintainer, 2026-12)* |
+| reviewer, an organisation member or collaborator | no: trusted for reviews | publish or reject demo reports; correct answers | the Worker's secrets; deploying | n/a | *(maintainer, 2026-12)* |
 | broker tenant writer | no: the broker's access control | write any entity of the tenant | n/a | n/a | *(documented, README How it works item 7)* |
-| operator, Cloudflare account, repository admin | no: has already won | everything | n/a | n/a | *(assumption, Q17)* |
+| operator, Cloudflare account, repository admin | no: has already won | everything | n/a | n/a | *(maintainer, 2026-12)* |
 | network observer | no: TLS is the platform's | n/a | n/a | n/a | *(documented, src/env.ts function checkEnv)* |
 
 ## 1.11 Security properties the project provides
@@ -446,12 +455,12 @@ Deployment context: the one public deployment of §1.2.
 - **`P-REVIEWERS-ONLY`** — a slash command is acted on only when the delivery is a new comment, not from a bot, on an open issue (not a pull request) with the `demo` label, whose author's `author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`, and only for an issue the demo opened in the last two days. Anyone else gets at most one reply per issue and day. Symptom: `integrity-bypass`. Tier: security-critical. *(documented, README section Limits: slash commands are read only on open issues with the demo label; src/review.ts header comment)*. Checks at `src/index.ts:417`, `src/index.ts:419` and `src/index.ts:423`. Voided by: nothing. Search: `grep -n "mayReview\|REVIEWERS" src/*.ts` — one list and one call; who GitHub counts as `MEMBER` is `D-REVIEW-WRITE-ACCESS`.
 - **`P-NO-VISITOR-TEXT-TO-GITHUB`** — only prepared reports open issues, so an issue's title and body hold only the repository's own texts from `src/reports.ts`, the model's answer values and probabilities, and the rule; free text never goes to GitHub, and a visitor cannot publish free text with the page's button. Symptom: `x-unreviewed-publication`. Tier: security-critical. *(documented, README How it works item 3: free text from visitors never goes to GitHub)*. Checks at `src/index.ts:302` and `src/index.ts:531`. Voided by: nothing. Search: `grep -n "createIssue\|prepared" src/index.ts` — the one issue path goes through the check.
 - **`P-VISITOR-DECIDES-OWN-PREPARED`** — `POST /api/reports/{id}/resolve` resolves a report only with the key whose SHA-256 the Worker stored when the report was sent, only for a prepared report, only once, and only while its first check waits for a person. Symptom: `integrity-bypass`. Tier: security-critical. *(documented, README section API for the page)*. Key hash stored at `src/index.ts:777`; checks at `src/index.ts:531`, `src/index.ts:532` and `src/index.ts:537`. Voided by: nothing. Search: `grep -n "keyHash" src/index.ts`.
-- **`P-FREE-TEXT-GATED`** — a report that is not a known prepared id is accepted only when `TURNSTILE_SECRET` is set and Turnstile's `siteverify` confirms the token; its description is 5 to 300 characters, its road name at most 60, its location a Point or a LineString of 2 to 20 positions inside the demo area. Symptom: `bad-data-accepted`. Tier: security-critical. *(documented, README section Limits)*. Checks at `src/index.ts:758`, `src/index.ts:759` and `src/reports.ts:188`. Voided by: nothing. Search: `grep -n "TURNSTILE_SECRET\|turnstileOk" src/index.ts` — setting the two Turnstile settings switches free text on (§1.6) and keeps the check.
+- **`P-FREE-TEXT-GATED`** — a report that is not a known prepared id is accepted only when `TURNSTILE_SECRET` is set and Turnstile's `siteverify` confirms the token; its description is 5 to 300 characters, its road name at most 60, its location a Point or a LineString of 2 to 20 positions inside the demo area. Symptom: `bad-data-accepted`. Tier: security-critical. *(documented, README section Limits)*. Checks at `src/index.ts:758`, `src/index.ts:759` and `src/reports.ts:188`. Voided by: nothing. Search: `grep -n "TURNSTILE_SECRET\|turnstileOk" src/index.ts` — setting the two Turnstile settings switches free text on, which is development only (§1.6), and keeps the check.
 - **`P-READ-ROUTES-FIXED`** — the read routes and the resolve route forward only fixed paths to Pointsman and the broker: a report id must match `urn:ngsi-ld:RoadRestriction:demo-` and a UUID, `format` and `lang` must be one of two values each, and a decision id read back must be letters, digits and dashes. Symptom: `x-path-injection`. Tier: security-critical. *(documented, src/index.ts comment: no path parts reach Pointsman)*. Patterns at `src/index.ts:715` and `src/index.ts:717`. Voided by: nothing. Search: `grep -n "fetchWithAgent(\`" src/index.ts`.
 - **`P-PAGE-TEXT-ONLY`** — the page puts data from the API into the document only as text (`el()` with text nodes) and puts the graph SVG in only after reducing it to an allow-list of elements and attributes without outside resources; the page is served with a Content-Security-Policy, and the Worker's own answers with `default-src 'none'`. Symptom: `x-script-injection`. Tier: security-critical. *(documented, site/safe.js header comment; README section Limits)*. Text nodes at `site/safe.js:21`; the style filter at `site/safe.js:51`; the only `innerHTML` at `site/app.js:434` sets the page's own translations. Voided by: nothing. Search: `grep -n "innerHTML\|insertAdjacentHTML\|outerHTML" site/*.js` — one hit.
 - **`P-ENGINE-PIN-FIXED`** — the build runs bridge code only from `geolonia/pointsman` at the 40-character commit in `engine.json`; another repository or a short ref stops the build, and a partial fetch never stays as `engine/`. Symptom: `integrity-bypass`. Tier: security-critical. *(documented, scripts/fetch-engine.mjs header comment: the repository is fixed here)*. Voided by: a link at `engine/` skips the check — `scripts/fetch-engine.mjs:19`; development only (§1.6).
 - **`P-CI-NO-SECRETS-ON-PR`** — the `CI` workflow, the only one a pull request triggers, runs with `contents: read`, keeps no credentials in the checkout and uses no secrets; the examples check, which holds `POINTSMAN_CHECK_TOKEN`, runs only on its schedule or by hand. Symptom: `info-leak`. Tier: security-critical. *(documented, .github/workflows/examples-check.yml header comment: no pull request trigger)*. Triggers at `.github/workflows/ci.yml:7` and `.github/workflows/examples-check.yml:10`. Voided by: nothing in the code; a merged workflow change is the operator's.
-- **`P-DAILY-REPORT-CEILING`** — at most `DAILY_LIMIT` reports a UTC day are accepted, counted in a Durable Object that holds under parallel requests; a report the broker refused gives its slot back, and when the counter cannot be reached, reports are refused. Each report is at most three Pointsman calls, two with the model. Symptom: `x-cost-overrun`. Tier: correctness-only *(assumption, Q8)*. *(documented, README section Limits)*. Check at `src/limits.ts:20`, refusal at `src/index.ts:766`. Voided by: nothing in the code; tenant writers bypass it (`D-BROKER-TENANT-WRITERS`).
+- **`P-DAILY-REPORT-CEILING`** — at most `DAILY_LIMIT` reports a UTC day are accepted, counted in a Durable Object that holds under parallel requests; a report the broker refused gives its slot back, and when the counter cannot be reached, reports are refused. Each report is at most three Pointsman calls, two with the model. Symptom: `x-cost-overrun`. Tier: correctness-only *(maintainer, 2026-12)*. *(documented, README section Limits)*. Check at `src/limits.ts:20`, refusal at `src/index.ts:766`. Voided by: nothing in the code; tenant writers bypass it (`D-BROKER-TENANT-WRITERS`).
 - **`P-PER-VISITOR-RATE`** — at most 10 report or resolve requests per address and minute. Symptom: `x-cost-overrun`. Tier: correctness-only. *(documented, README section Limits)*. Checks at `src/index.ts:528` and `src/index.ts:747`. Voided by: many addresses (`D-RATE-LIMIT-PRECISION`).
 - **`P-ISSUE-CEILING`** — at most `DAILY_ISSUE_LIMIT` issues a UTC day, issues for at most 2 reports per visitor a day, and one reply per issue and day to a person who may not review. Symptom: `x-cost-overrun`. Tier: correctness-only. *(documented, README section Limits)*. Checks at `src/index.ts:321`, `src/index.ts:425` and `src/index.ts:773`. Voided by: many addresses (`D-RATE-LIMIT-PRECISION`).
 - **`P-ISSUE-FOR-PREPARED`** — a prepared report whose first check is `review` or `urgent` gets one issue, unless a limit stops it, a person already decided it, or GitHub or the broker refuses; a retried notification does not open a second issue. Symptom: `wrong-output`. Tier: correctness-only. *(documented, src/index.ts comment at line 278)*. Voided by: nothing.
@@ -463,21 +472,21 @@ Deployment context: the one public deployment of §1.2.
 | Reported | Sink | Attacker needs | Symptom | Routes to | Licensed by |
 | --- | --- | --- | --- | --- | --- |
 | A comment from an account outside the organisation resolves a demo report | `POST /github/webhook` | a GitHub account | integrity-bypass | `VALID` | `P-REVIEWERS-ONLY` |
-| Free text tells the model the report is clear; it reaches the residents' map | `POST /api/reports`, then the model | free text switched on and a Turnstile pass | x-unreviewed-publication | `BY-DESIGN: property-disclaimed` **(closed)** | `D-PROMPT-INJECTION`, documented |
-| An organisation member without write access publishes a report | `POST /github/webhook` | organisation membership | integrity-bypass | `BY-DESIGN: property-disclaimed` **(escalated)** | `D-REVIEW-WRITE-ACCESS`, still an assumption, Q2 |
+| Free text tells the model the report is clear; it reaches the residents' map | `POST /api/reports`, then the model | free text switched on and a Turnstile pass | x-unreviewed-publication | `OUT-OF-MODEL: non-default-build` **(closed)** | §1.6 free text is development only, maintainer |
+| An organisation member without write access publishes a report | `POST /github/webhook` | organisation membership | integrity-bypass | `BY-DESIGN: property-disclaimed` **(closed)** | `D-REVIEW-WRITE-ACCESS`, maintainer |
 | Requests from many addresses use up the day's issues | `openIssue` | many addresses | x-cost-overrun | `BY-DESIGN: property-disclaimed` **(closed)** | `D-RATE-LIMIT-PRECISION`, documented |
 
 ## 1.12 Security properties the project does *not* provide
 
 | ID | The project does not provide | Conditions / boundary | Tier | False friend? | Provenance |
 | --- | --- | --- | --- | --- | --- |
-| `D-PROMPT-INJECTION` | resistance to report text that steers the model's answers; with free text on, a steered answer can put the text on the residents' map | demo-api, demo-bridge-host; today only prepared texts reach the model; the decision side is the engine's `D-PROMPT-INJECTION`; visitors can never publish free text by the button and it never goes to GitHub. Basis: stated | security-critical | no | *(documented, issue 125: a visitor can try to steer the answers)* |
-| `D-REPORTS-PUBLIC` | privacy or moderation of report text: every report, its location, answers and NGSI-LD data are public on `/api/*` and on the page | demo-api, demo-page; prepared texts are the repository's own. Basis: stated | security-critical | no | *(documented, issue 125: shown to every visitor without moderation; README section Limits: do not write personal data)* |
-| `D-CORS-NOT-ACCESS-CONTROL` | access control by origin: CORS answers only browsers of the listed origins, and a request without an `Origin` header is answered | demo-api; every `/api/*` route. Basis: code | correctness-only | yes: `ALLOWED_ORIGINS` looks like an access list | *(assumption, Q10)* |
-| `D-BODY-SIZE` | a request body limit of the Worker's own; the body is read whole before the field checks | demo-api; the platform's limit applies. Basis: absence | correctness-only | no | *(assumption, Q9)* |
+| `D-PROMPT-INJECTION` | resistance to report text that steers the model's answers, for the texts that reach the model in the supported configuration: the repository's prepared texts and whatever a tenant writer stores | demo-api, demo-bridge-host; visitors cannot write report text in production, because free text is development only (§1.6); the decision side is the engine's `D-PROMPT-INJECTION`; a tenant writer is `D-BROKER-TENANT-WRITERS`. Basis: stated | correctness-only | no | *(maintainer, 2026-12)* |
+| `D-REPORTS-PUBLIC` | secrecy of reports: every report, its location, answers and NGSI-LD data are public on `/api/*` and on the page | demo-api, demo-page; in production the texts are the repository's own prepared texts, so moderation of visitors' text does not arise; with free text on (development only) it would be shown unmoderated. Basis: stated | correctness-only | no | *(documented, README section Limits: do not write personal data)* |
+| `D-CORS-NOT-ACCESS-CONTROL` | access control by origin: CORS answers only browsers of the listed origins, and a request without an `Origin` header is answered | demo-api; every `/api/*` route. Basis: code | correctness-only | yes: `ALLOWED_ORIGINS` looks like an access list | *(maintainer, 2026-12)* |
+| `D-BODY-SIZE` | a request body limit of the Worker's own; the body is read whole before the field checks | demo-api; the platform's limit applies. Basis: absence | correctness-only | no | *(maintainer, 2026-12)* |
 | `D-RATE-LIMIT-PRECISION` | per-person limits: limits are per address or IPv6 /64, so someone with many addresses can use up the day's reports and issues and keep others out until the UTC day ends | demo-api, demo-bridge-host, demo-github; the daily totals still hold. Basis: stated | correctness-only | no | *(documented, README section Limits: someone with many addresses can still use up the day's issues)* |
-| `D-REVIEW-WRITE-ACCESS` | that only people with write access may review: GitHub reports `MEMBER` for every organisation member and `COLLABORATOR` for any invited collaborator | demo-github. Basis: code | security-critical | yes: the code comment says members of the repository | *(assumption, Q2)* |
-| `D-WEBHOOK-DELIVERY` | replay detection for webhook deliveries, and atomicity across the writes to Pointsman, the broker, KV and GitHub | demo-github; a second delivery of the same signed payload runs the command again, and Pointsman answers 409 for a resolved review. Basis: code | correctness-only | no | *(assumption, Q12)* |
+| `D-REVIEW-WRITE-ACCESS` | that only people with write access may review: GitHub reports `MEMBER` for every organisation member and `COLLABORATOR` for any invited collaborator | demo-github; narrowing it is issue 169. Basis: code | security-critical | yes: the code comment says members of the repository | *(maintainer, 2026-12)* |
+| `D-WEBHOOK-DELIVERY` | replay detection for webhook deliveries, and atomicity across the writes to Pointsman, the broker, KV and GitHub | demo-github; a second delivery of the same signed payload runs the command again, and Pointsman answers 409 for a resolved review. Basis: code | correctness-only | no | *(maintainer, 2026-12)* |
 | `D-ISSUE-ALERT-BEST-EFFORT` | that every issue and Alert is made: they are not tried again after GitHub or the broker refuses | demo-bridge-host; the decision itself is retried by the bridge. Basis: stated | correctness-only | no | *(documented, README section How it works: the issue and the Alert are not tried again)* |
 | `D-BROKER-TENANT-WRITERS` | protection against holders of the broker tenant key: they can create reports past Turnstile and the limits, resolve reviews and name `reviewedBy` | demo-api, demo-bridge-host, demo-github; the engine's `D-BRIDGE-BROKER-ACCESS-CONTROL`. Basis: stated | security-critical | no | *(documented, README How it works item 7: any app that writes the result resolves the review)* |
 | `D-GITHUB-ISSUES-KEPT` | deletion of issues: the cleanup closes them, and their text and comments stay public on GitHub | demo-cleanup, demo-github; prepared texts only. Basis: stated | correctness-only | no | *(documented, README section Limits: the issues, closed)* |
@@ -486,17 +495,18 @@ Deployment context: the one public deployment of §1.2.
 | `D-BUILD-DEPENDENCIES` | review of npm packages beyond the lockfile and Dependabot's cooldown | demo-build. Basis: absence | security-critical | no | *(documented, .github/dependabot.yml comments)* |
 | `D-PUBLIC-IDENTIFIERS` | secrecy of the settings in `wrangler.jsonc`: the GitHub App and installation ids, the Pointsman and broker URLs, the tenant name, the Turnstile site key | demo-build, demo-api; secrets are the README's list. Basis: stated | correctness-only | no | *(documented, README section Setup: secrets are set with wrangler secret put)* |
 
-Attack classes left to others: unmoderated text on a public page
-(`D-REPORTS-PUBLIC`); prompt injection (`D-PROMPT-INJECTION`); request
-floods from many addresses (`D-RATE-LIMIT-PRECISION`).
+Attack classes left to others: prompt injection through text that reaches
+the model (`D-PROMPT-INJECTION`, the engine's model); request floods from
+many addresses (`D-RATE-LIMIT-PRECISION`). Unmoderated visitor text on a
+public page arises only with free text on, which is development only.
 
 ## 1.13 Downstream responsibilities
 
 For the operator:
 
-- Keep free text off until issue 125 is resolved, or accept its stated
-  limits (`D-PROMPT-INJECTION`, `D-REPORTS-PUBLIC`) *(documented, issue
-  125)*.
+- Keep free text off in production: it is development only until issue
+  125 is decided, and switching it on revises this model (§1.16)
+  *(maintainer, 2026-12)*.
 - Keep the Worker's secrets as the README lists them, and the Workers
   Builds settings as listed, with preview builds off *(documented, README
   section Deployment)*.
@@ -505,9 +515,11 @@ For the operator:
 - Keep the GitHub App limited to Issues on this repository *(documented,
   src/github.ts header comment)*.
 - Decide who may review: organisation members and collaborators are
-  reviewers today (`D-REVIEW-WRITE-ACCESS`) *(assumption, Q2)*.
+  reviewers today (`D-REVIEW-WRITE-ACCESS`; issue 169 narrows it)
+  *(maintainer, 2026-12)*.
 - Rules on `main` and settings outside the repository are operator
-  configuration *(assumption, Q17)*.
+  configuration; making the `CI` jobs required checks is issue 170
+  *(maintainer, 2026-12)*.
 
 For visitors: write no personal data *(documented, README section Limits)*.
 
@@ -520,7 +532,7 @@ issue 125)*.
 
 ## 1.14 Known misuse patterns
 
-- **`M-FREE-TEXT-ON`** — components: demo-api. *Looks like*: switching free text on without resolving issue 125. *Why unsafe*: visitors' text then goes unmoderated to every visitor and, through a steered answer, to the residents' map. *Instead*: resolve issue 125 first, or keep free text off. *(documented, issue 125)*
+- **`M-FREE-TEXT-ON`** — components: demo-api. *Looks like*: switching free text on in production before issue 125 is decided. *Why unsafe*: visitors' text then goes unmoderated to every visitor and, through a steered answer, to the residents' map; free text is development only. *Instead*: decide issue 125 and revise this model first, or keep free text off. *(maintainer, 2026-12)*
 - **`M-PREVIEW-BUILDS`** — components: demo-build. *Looks like*: turning on preview builds in Workers Builds. *Why unsafe*: pull request code would run against the real broker and GitHub with the Worker's secrets. *Instead*: keep preview builds off. *(documented, README section Deployment)*
 - **`M-NEW-WORKER-ROUTE`** — components: demo-api. *Looks like*: adding a route to the Worker without listing it in `run_worker_first` and `isWorkerPath`. *Why unsafe*: the route is then served as a static file or not at all, and the Worker's headers and checks are skipped. *Instead*: keep the two lists in step. *(documented, src/index.ts comment on isWorkerPath)*
 - **`M-HTML-FROM-DATA`** — components: demo-page. *Looks like*: putting API data into the page with `innerHTML`. *Why unsafe*: report text is written by visitors and would run as markup in other visitors' pages. *Instead*: use `el()` from `safe.js`. *(documented, site/safe.js header comment)*
@@ -536,17 +548,18 @@ issue 125)*.
 ## 1.16 Conditions that would change this model
 
 This model is revised when the demo's entry points or what it trusts
-change, not when `engine.json` moves *(assumption, Q6)*:
+change, not when `engine.json` moves *(maintainer, 2026-12)*:
 
 - a new or changed route, handler or binding of the Worker (`src/index.ts`,
   `run_worker_first`, `wrangler.jsonc`), or a new outbound host;
-- free text switched on, or issue 125 resolved;
-- a change to who may review, to the GitHub App's permissions, or to the
-  webhook events;
+- free text switched on in production, or issue 125 decided: free text is
+  development only today, so either revises this model;
+- a change to who may review (issue 169), to the GitHub App's permissions,
+  or to the webhook events;
 - a new subscription in `scripts/setup.mjs`, or a change to which routes of
   the bridge the demo configures;
 - a change to the deployment: preview builds, a new domain, a required
-  check or bypass on `main`;
+  check or bypass on `main` (issue 170);
 - a move of `engine.json` that changes the bridge's interface the demo
   calls (`handleRequest`, `handleMessage`, the route options);
 - an upgrade of the threat-model plugin;
@@ -596,86 +609,10 @@ None yet.
 
 ## 1.18 Open questions for the maintainers
 
-Answer in one batch, for example "Q2 no, narrow it; Q3 yes". Each question
-has the answer the draft applies now.
-
-Wave 1: scope, configuration, side effects, coexistence.
-
-- **Q1** — Is the demo a public demo with no availability promise, one deployment on two addresses, data public and gone after a day, so that outages and slowness are not security findings?
-  - Proposed answer: yes.
-  - Lands in: §1.2 and §1.3.
-- **Q2** — `author_association` `MEMBER` is every member of the organisation, and `COLLABORATOR` any invited collaborator, whatever their permission. Should organisation members without write access stay reviewers?
-  - Proposed answer: yes for now, stated as `D-REVIEW-WRITE-ACCESS`; narrowing it to write access (a permission check against GitHub) is a candidate issue.
-  - Lands in: §1.2, §1.10, §1.12 and §1.13.
-- **Q3** — Which configurations are supported: free text switched on with Turnstile, the Worker without `BRIDGE_QUEUE`, and `http://localhost:8787` in the production `ALLOWED_ORIGINS`?
-  - Proposed answer: free text is supported, so reports with it on are in model and issue 125's risks are the stated `D-PROMPT-INJECTION` and `D-REPORTS-PUBLIC`; without the queue is for development only; the localhost origin is harmless because nothing relies on CORS, and dropping it is a candidate issue.
-  - Lands in: §1.6 and §1.13.
-- **Q4** — Does the Worker reach only Pointsman, the broker, `api.github.com` and Turnstile, spawn nothing, and write only the KV keys, counters and caches listed?
-  - Proposed answer: yes, a deliberate property of the code as it is, not a promise for later.
-  - Lands in: §1.5.
-- **Q5** — The repository has no `SECURITY.md`; the organisation's default policy applies and private vulnerability reporting is on. Should a `SECURITY.md` that links this model be added once this wave is answered, as in the engine?
-  - Proposed answer: yes, with the same text as the engine's, pointing here.
-  - Lands in: §1.1 and §1.13.
-- **Q6** — Bind this model to this repository's commit, cite the engine model as a sibling for the bridge (triaged there by its own binding rule, even though `engine.json` pins an older release), and revise only at the §1.16 triggers, not on every `engine.json` move?
-  - Proposed answer: yes.
-  - Lands in: §1.1 and §1.16.
-
-Wave 2: inputs and the model.
-
-- **Q7** — When free text is on, a steered answer can put a visitor's text on the residents' map. Is that the accepted, stated limit of issue 125, or should free-text reports never reach the residents' map?
-  - Proposed answer: accepted while free text is off; issue 125 decides before it is switched on.
-  - Lands in: §1.12 `D-PROMPT-INJECTION`.
-- **Q8** — Is the daily ceiling (300 reports, each at most two model calls) a correctness-only cost limit rather than a security property?
-  - Proposed answer: correctness-only: going over it costs money and the demo's quota, not data.
-  - Lands in: §1.11 `P-DAILY-REPORT-CEILING`.
-- **Q9** — The Worker reads the whole body before its field checks and sets no body limit of its own. State that as a disclaimer, with the platform's limit as the bound?
-  - Proposed answer: yes.
-  - Lands in: §1.7 and §1.12 `D-BODY-SIZE`.
-- **Q10** — CORS is not access control: a request without an `Origin` header is answered, because the API holds nothing private. Confirm.
-  - Proposed answer: yes.
-  - Lands in: §1.7 and §1.12 `D-CORS-NOT-ACCESS-CONTROL`.
-- **Q11** — Is the model backend reached only through Pointsman, so that the model's confidentiality and its time and cost bounds are the engine's (`P-MODEL-CALL-BOUNDED`)?
-  - Proposed answer: yes.
-  - Lands in: §1.9.
-
-Wave 3: the GitHub path, the broker, the bridge.
-
-- **Q12** — The webhook does not remember delivery ids, and its writes to Pointsman, the broker, KV and GitHub are not atomic. Accept both as correctness-only limits?
-  - Proposed answer: yes: a resolved review answers 409, so a replay changes nothing that matters.
-  - Lands in: §1.12 `D-WEBHOOK-DELIVERY`.
-- **Q13** — Is the `demo` label a sufficient marker, given that anyone with triage access (the `employees` and `security` teams) can set it on any issue?
-  - Proposed answer: yes: a labelled issue without the demo's KV record gets "no longer in the demo" and changes nothing.
-  - Lands in: §1.11 `P-REVIEWERS-ONLY`.
-- **Q14** — Do only this Worker and the operator hold the broker tenant key today?
-  - Proposed answer: yes.
-  - Lands in: §1.10 and §1.13.
-- **Q15** — Is "prepared reports only" the permanent rule for GitHub issues, so that the engine's demo document line "or after a person approves free text" is out of date?
-  - Proposed answer: yes; the document line is a candidate issue in the engine repository.
-  - Lands in: §1.11 `P-NO-VISITOR-TEXT-TO-GITHUB`.
-- **Q16** — Is the Pointsman token scoped to the three profiles the README lists, so that the Worker can do nothing beyond deciding, reviewing, reading stats and graphs, and closing reviews for them?
-  - Proposed answer: yes.
-  - Lands in: §1.9.
-
-Wave 4: platform, supply chain, meta.
-
-- **Q17** — Are settings outside the repository (the `main` ruleset with one approval and bypass for admins and the operations team, no required checks, Workers Builds deploying `main` with previews off) operator configuration, with whoever can merge or deploy already trusted?
-  - Proposed answer: yes; a required `CI` check is a candidate issue.
-  - Lands in: §1.3, §1.10 and §1.13.
-- **Q18** — Does a pull-request author whose code runs in `CI` add nothing they could not do anyway, so that reports about the check job route to `OUT-OF-MODEL: adversary-not-in-scope`?
-  - Proposed answer: yes: the job has no secrets and a read-only token.
-  - Lands in: §1.10.
-- **Q19** — A dependency that fails its own contract is `OUT-OF-MODEL: dependency-contract`, and the fix here is the version bump; confirm.
-  - Proposed answer: yes.
-  - Lands in: §1.9.
-- **Q20** — Is the hourly deletion a correctness-only property, with the copies of `D-DELETION-EXCEPTIONS` and the closed issues stated?
-  - Proposed answer: yes.
-  - Lands in: §1.11 and §1.12.
-- **Q21** — Does the code log only ids, numbers and status codes, never report text, while the platform keeps request metadata for its retention?
-  - Proposed answer: yes.
-  - Lands in: §1.5 and §1.8.
-- **Q22** — Triage policy `strict`; may the model be used for triage before it is accepted, with escalation the normal outcome?
-  - Proposed answer: yes.
-  - Lands in: §1.1 and §1.17.
+None open. The 22 questions of the draft were answered by the maintainer in
+one batch on 2026-12-16; each answer is folded into the section it landed
+in and tagged *(maintainer, 2026-12)*. The questions and the answers are
+listed in `docs/threat-model-pilot-notes.md`.
 
 ## 1.19 Machine-readable companions
 
@@ -700,7 +637,7 @@ The only earlier statement of the demo's security limits is the engine's
 | prepared reports by default; free text limited and behind Turnstile | §1.11 `P-FREE-TEXT-GATED` |
 | rate limit per visitor and a daily ceiling | §1.11 `P-PER-VISITOR-RATE`, `P-DAILY-REPORT-CEILING` |
 | data and issues deleted after a day | §1.11 `P-DELETE-AFTER-A-DAY`, §1.12 `D-GITHUB-ISSUES-KEPT` |
-| issues only for prepared reports, or after a person approves free text | §1.11 `P-NO-VISITOR-TEXT-TO-GITHUB`; the second half is out of date (Q15) |
+| issues only for prepared reports, or after a person approves free text | §1.11 `P-NO-VISITOR-TEXT-TO-GITHUB`; the second half is out of date *(maintainer, 2026-12)* |
 | a visitor decides only their own prepared report, once | §1.11 `P-VISITOR-DECIDES-OWN-PREPARED` |
 
 ## Appendix A: glossary

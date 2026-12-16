@@ -4,10 +4,10 @@
   "commit": "17fda06ed595fa796890e81666e62e9bc27c999d",
   "date": "2026-12-16",
   "scope_subpath": null,
-  "description": "The roads demo shows Pointsman on a FIWARE data platform. A visitor picks a prepared road restriction report (or, when it is switched on, writes one); the Worker stores it as a `RoadRestriction` entity in the GeonicDB context broker; the broker notifies the Worker, whose bridge asks Pointsman to check it; reports that need a person become GitHub issues here, and team members answer them with `/publish` or `/reject`. Everything is deleted after a day.",
+  "description": "The roads demo shows Pointsman on a FIWARE data platform. A visitor picks a prepared road restriction report (in development, with free text on, a visitor may write one); the Worker stores it as a `RoadRestriction` entity in the GeonicDB context broker; the broker notifies the Worker, whose bridge asks Pointsman to check it; reports that need a person become GitHub issues here, and team members answer them with `/publish` or `/reject`. Everything is deleted after a day.",
   "confidence": {
-    "documented": 172,
-    "inferred": 32
+    "documented": 207,
+    "inferred": 0
   },
   "components": [
     {
@@ -106,9 +106,9 @@
     },
     {
       "component": "demo-bridge-host",
-      "boundary": "A finding in `demo-bridge-host` is in model if it is reachable from a notification that carries the secret, or from report text a visitor can write.",
+      "boundary": "A finding in `demo-bridge-host` is in model if it is reachable from a notification that carries the secret, or from report text in the broker.",
       "provenance": "documented",
-      "reachability_precondition": "reachable from a notification that carries the secret, or from report text a visitor can write"
+      "reachability_precondition": "reachable from a notification that carries the secret, or from report text in the broker"
     },
     {
       "component": "demo-github",
@@ -150,7 +150,7 @@
       "parameter": "free-text roadName, status, description, location",
       "attacker_controllable": "yes",
       "component": "demo-api",
-      "caller_must_enforce": "readers of the report text treat it as untrusted; the operator keeps free text off until issue 125 is resolved",
+      "caller_must_enforce": "readers of the report text treat it as untrusted; the operator keeps free text off in production, where it is development only until issue 125 is decided",
       "provenance": "documented",
       "source": "issue 125 and README section Limits"
     },
@@ -178,8 +178,8 @@
       "attacker_controllable": "yes",
       "component": "demo-api",
       "caller_must_enforce": "the platform's request size limit bounds the body",
-      "provenance": "inferred",
-      "source": "open question Q9"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "entry_point": "POST /api/reports/{id}/resolve",
@@ -223,8 +223,8 @@
       "attacker_controllable": "yes",
       "component": "demo-api",
       "caller_must_enforce": "nothing relies on CORS: the API holds no per-user data",
-      "provenance": "inferred",
-      "source": "open question Q10"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "entry_point": "POST /notify, POST /reviews",
@@ -240,7 +240,7 @@
       "parameter": "the notified entity's attributes, read from the broker",
       "attacker_controllable": "yes",
       "component": "demo-bridge-host",
-      "caller_must_enforce": "readers of the report text treat it as untrusted; the operator keeps free text off until issue 125 is resolved",
+      "caller_must_enforce": "readers of the report text treat it as untrusted; the operator keeps free text off in production, where it is development only until issue 125 is decided",
       "provenance": "documented",
       "source": "issue 125"
     },
@@ -327,7 +327,7 @@
     "does_not": [
       "no child-processes (demo-api, demo-bridge-host, demo-github, demo-cleanup)"
     ],
-    "provenance": "inferred"
+    "provenance": "documented"
   },
   "build_variants": [
     {
@@ -335,24 +335,24 @@
       "default": "unset: prepared reports only",
       "effect": "preserves P-FREE-TEXT-GATED",
       "discouraged": false,
-      "provenance": "inferred",
-      "source": "open question Q3"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "name": "BRIDGE_QUEUE binding",
       "default": "set in wrangler.jsonc",
       "effect": "preserves P-NOTIFY-SECRET-ROUTES",
       "discouraged": false,
-      "provenance": "inferred",
-      "source": "open question Q3"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "name": "ALLOWED_ORIGINS",
       "default": "the two addresses of the page and http://localhost:8787",
       "effect": "no effect on claimed properties",
       "discouraged": false,
-      "provenance": "inferred",
-      "source": "open question Q3"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "name": "DAILY_LIMIT, DAILY_ISSUE_LIMIT",
@@ -400,7 +400,7 @@
       "operator-cloudflare-account-repository-admin",
       "network-observer"
     ],
-    "provenance": "inferred"
+    "provenance": "documented"
   },
   "properties_provided": [
     {
@@ -535,31 +535,31 @@
   "properties_not_provided": [
     {
       "property": "D-PROMPT-INJECTION",
-      "reason": "resistance to report text that steers the model's answers; with free text on, a steered answer can put the text on the residents' map. Boundary: demo-api, demo-bridge-host; today only prepared texts reach the model; the decision side is the engine's D-PROMPT-INJECTION; visitors can never publish free text by the button and it never goes to GitHub. Basis: stated",
+      "reason": "resistance to report text that steers the model's answers, for the texts that reach the model in the supported configuration: the repository's prepared texts and whatever a tenant writer stores. Boundary: demo-api, demo-bridge-host; visitors cannot write report text in production, because free text is development only (§1.6); the decision side is the engine's D-PROMPT-INJECTION; a tenant writer is D-BROKER-TENANT-WRITERS. Basis: stated",
       "false_friend": false,
       "provenance": "documented",
-      "source": "issue 125: a visitor can try to steer the answers"
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-REPORTS-PUBLIC",
-      "reason": "privacy or moderation of report text: every report, its location, answers and NGSI-LD data are public on /api/* and on the page. Boundary: demo-api, demo-page; prepared texts are the repository's own. Basis: stated",
+      "reason": "secrecy of reports: every report, its location, answers and NGSI-LD data are public on /api/* and on the page. Boundary: demo-api, demo-page; in production the texts are the repository's own prepared texts, so moderation of visitors' text does not arise; with free text on (development only) it would be shown unmoderated. Basis: stated",
       "false_friend": false,
       "provenance": "documented",
-      "source": "issue 125: shown to every visitor without moderation; README section Limits: do not write personal data"
+      "source": "README section Limits: do not write personal data"
     },
     {
       "property": "D-CORS-NOT-ACCESS-CONTROL",
       "reason": "access control by origin: CORS answers only browsers of the listed origins, and a request without an Origin header is answered. Boundary: demo-api; every /api/* route. Basis: code",
       "false_friend": true,
-      "provenance": "inferred",
-      "source": "open question Q10"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-BODY-SIZE",
       "reason": "a request body limit of the Worker's own; the body is read whole before the field checks. Boundary: demo-api; the platform's limit applies. Basis: absence",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q9"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-RATE-LIMIT-PRECISION",
@@ -570,17 +570,17 @@
     },
     {
       "property": "D-REVIEW-WRITE-ACCESS",
-      "reason": "that only people with write access may review: GitHub reports MEMBER for every organisation member and COLLABORATOR for any invited collaborator. Boundary: demo-github. Basis: code",
+      "reason": "that only people with write access may review: GitHub reports MEMBER for every organisation member and COLLABORATOR for any invited collaborator. Boundary: demo-github; narrowing it is issue 169. Basis: code",
       "false_friend": true,
-      "provenance": "inferred",
-      "source": "open question Q2"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-WEBHOOK-DELIVERY",
       "reason": "replay detection for webhook deliveries, and atomicity across the writes to Pointsman, the broker, KV and GitHub. Boundary: demo-github; a second delivery of the same signed payload runs the command again, and Pointsman answers 409 for a resolved review. Basis: code",
       "false_friend": false,
-      "provenance": "inferred",
-      "source": "open question Q12"
+      "provenance": "documented",
+      "source": "maintainer ruling, 2026-12"
     },
     {
       "property": "D-ISSUE-ALERT-BEST-EFFORT",
@@ -633,7 +633,7 @@
     }
   ],
   "attack_classes": [
-    "put-text-on-the-public-map",
+    "put-a-report-on-the-public-map",
     "use-up-quotas-and-model-calls",
     "make-the-app-open-issues",
     "inject-script-into-other-visitors-pages",
@@ -644,20 +644,20 @@
     "take-a-secret"
   ],
   "downstream_responsibilities": [
-    "Keep free text off until issue 125 is resolved, or accept its stated limits",
+    "Keep free text off in production: it is development only until issue 125 is decided, and switching it on revises this model",
     "Keep the Worker's secrets and the Workers Builds settings as the README lists them, with preview builds off",
     "Give the broker tenant key only to apps that may publish reports",
     "Keep the GitHub App limited to Issues on this repository",
-    "Decide who may review: organisation members and collaborators are reviewers today",
-    "Rules on main and settings outside the repository are operator configuration",
+    "Decide who may review: organisation members and collaborators are reviewers today; issue 169 narrows it",
+    "Rules on main and settings outside the repository are operator configuration; required CI checks are issue 170",
     "Visitors write no personal data",
     "Apps that read the broker or the API treat report text and the Alert description as untrusted"
   ],
   "known_misuse": [
     {
-      "pattern": "switching free text on without resolving issue 125",
-      "why_unsafe": "visitors' text then goes unmoderated to every visitor and, through a steered answer, to the residents' map.",
-      "instead": "resolve issue 125 first, or keep free text off"
+      "pattern": "switching free text on in production before issue 125 is decided",
+      "why_unsafe": "visitors' text then goes unmoderated to every visitor and, through a steered answer, to the residents' map; free text is development only.",
+      "instead": "decide issue 125 and revise this model first, or keep free text off"
     },
     {
       "pattern": "turning on preview builds in Workers Builds",
@@ -705,116 +705,5 @@
     "known_non_finding",
     "model_gap"
   ],
-  "open_questions": [
-    {
-      "claim": "Q1: Is the demo a public demo with no availability promise, one deployment on two addresses, data public and gone after a day, so that outages and slowness are not security findings?",
-      "field": "description",
-      "proposed": "yes."
-    },
-    {
-      "claim": "Q2: `author_association` `MEMBER` is every member of the organisation, and `COLLABORATOR` any invited collaborator, whatever their permission. Should organisation members without write access stay reviewers?",
-      "field": "description",
-      "proposed": "yes for now, stated as `D-REVIEW-WRITE-ACCESS`; narrowing it to write access (a permission check against GitHub) is a candidate issue."
-    },
-    {
-      "claim": "Q3: Which configurations are supported: free text switched on with Turnstile, the Worker without `BRIDGE_QUEUE`, and `http://localhost:8787` in the production `ALLOWED_ORIGINS`?",
-      "field": "build_variants",
-      "proposed": "free text is supported, so reports with it on are in model and issue 125's risks are the stated `D-PROMPT-INJECTION` and `D-REPORTS-PUBLIC`; without the queue is for development only; the localhost origin is harmless because nothing relies on CORS, and dropping it is a candidate issue."
-    },
-    {
-      "claim": "Q4: Does the Worker reach only Pointsman, the broker, `api.github.com` and Turnstile, spawn nothing, and write only the KV keys, counters and caches listed?",
-      "field": "environment",
-      "proposed": "yes, a deliberate property of the code as it is, not a promise for later."
-    },
-    {
-      "claim": "Q5: The repository has no `SECURITY.md`; the organisation's default policy applies and private vulnerability reporting is on. Should a `SECURITY.md` that links this model be added once this wave is answered, as in the engine?",
-      "field": "downstream_responsibilities",
-      "proposed": "yes, with the same text as the engine's, pointing here."
-    },
-    {
-      "claim": "Q6: Bind this model to this repository's commit, cite the engine model as a sibling for the bridge (triaged there by its own binding rule, even though `engine.json` pins an older release), and revise only at the §1.16 triggers, not on every `engine.json` move?",
-      "field": "§1.1",
-      "proposed": "yes."
-    },
-    {
-      "claim": "Q7: When free text is on, a steered answer can put a visitor's text on the residents' map. Is that the accepted, stated limit of issue 125, or should free-text reports never reach the residents' map?",
-      "field": "properties_not_provided",
-      "proposed": "accepted while free text is off; issue 125 decides before it is switched on."
-    },
-    {
-      "claim": "Q8: Is the daily ceiling (300 reports, each at most two model calls) a correctness-only cost limit rather than a security property?",
-      "field": "properties_provided",
-      "proposed": "correctness-only: going over it costs money and the demo's quota, not data."
-    },
-    {
-      "claim": "Q9: The Worker reads the whole body before its field checks and sets no body limit of its own. State that as a disclaimer, with the platform's limit as the bound?",
-      "field": "entry_points",
-      "proposed": "yes."
-    },
-    {
-      "claim": "Q10: CORS is not access control: a request without an `Origin` header is answered, because the API holds nothing private. Confirm.",
-      "field": "entry_points",
-      "proposed": "yes."
-    },
-    {
-      "claim": "Q11: Is the model backend reached only through Pointsman, so that the model's confidentiality and its time and cost bounds are the engine's (`P-MODEL-CALL-BOUNDED`)?",
-      "field": "§1.9",
-      "proposed": "yes."
-    },
-    {
-      "claim": "Q12: The webhook does not remember delivery ids, and its writes to Pointsman, the broker, KV and GitHub are not atomic. Accept both as correctness-only limits?",
-      "field": "properties_not_provided",
-      "proposed": "yes: a resolved review answers 409, so a replay changes nothing that matters."
-    },
-    {
-      "claim": "Q13: Is the `demo` label a sufficient marker, given that anyone with triage access (the `employees` and `security` teams) can set it on any issue?",
-      "field": "properties_provided",
-      "proposed": "yes: a labelled issue without the demo's KV record gets \"no longer in the demo\" and changes nothing."
-    },
-    {
-      "claim": "Q14: Do only this Worker and the operator hold the broker tenant key today?",
-      "field": "adversaries",
-      "proposed": "yes."
-    },
-    {
-      "claim": "Q15: Is \"prepared reports only\" the permanent rule for GitHub issues, so that the engine's demo document line \"or after a person approves free text\" is out of date?",
-      "field": "properties_provided",
-      "proposed": "yes; the document line is a candidate issue in the engine repository."
-    },
-    {
-      "claim": "Q16: Is the Pointsman token scoped to the three profiles the README lists, so that the Worker can do nothing beyond deciding, reviewing, reading stats and graphs, and closing reviews for them?",
-      "field": "§1.9",
-      "proposed": "yes."
-    },
-    {
-      "claim": "Q17: Are settings outside the repository (the `main` ruleset with one approval and bypass for admins and the operations team, no required checks, Workers Builds deploying `main` with previews off) operator configuration, with whoever can merge or deploy already trusted?",
-      "field": "out_of_scope",
-      "proposed": "yes; a required `CI` check is a candidate issue."
-    },
-    {
-      "claim": "Q18: Does a pull-request author whose code runs in `CI` add nothing they could not do anyway, so that reports about the check job route to `OUT-OF-MODEL: adversary-not-in-scope`?",
-      "field": "adversaries",
-      "proposed": "yes: the job has no secrets and a read-only token."
-    },
-    {
-      "claim": "Q19: A dependency that fails its own contract is `OUT-OF-MODEL: dependency-contract`, and the fix here is the version bump; confirm.",
-      "field": "§1.9",
-      "proposed": "yes."
-    },
-    {
-      "claim": "Q20: Is the hourly deletion a correctness-only property, with the copies of `D-DELETION-EXCEPTIONS` and the closed issues stated?",
-      "field": "properties_provided",
-      "proposed": "yes."
-    },
-    {
-      "claim": "Q21: Does the code log only ids, numbers and status codes, never report text, while the platform keeps request metadata for its retention?",
-      "field": "environment",
-      "proposed": "yes."
-    },
-    {
-      "claim": "Q22: Triage policy `strict`; may the model be used for triage before it is accepted, with escalation the normal outcome?",
-      "field": "§1.1",
-      "proposed": "yes."
-    }
-  ]
+  "open_questions": []
 }

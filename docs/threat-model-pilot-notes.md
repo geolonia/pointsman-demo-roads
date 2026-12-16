@@ -9,9 +9,12 @@ the first model of a Pointsman demo. The engine has its own model
 (`threat-model.md` in `geolonia/pointsman`); this one covers only what the
 demo repository owns and cites the engine's model for the bridge.
 
-The model is an **unratified draft**: 22 questions wait in §1.18, to be
-answered in one batch. After the answers: promote the tags, retire §1.18,
-regenerate the companions and add `SECURITY.md` (Q5).
+The maintainer answered all 22 questions of the draft in one batch on
+2026-12-16: "Q3 no, free text is development-only until #125; Q7 moot; all
+others yes as proposed; file the issues for Q2 and Q17." The tags were
+promoted to *maintainer*, §1.18 was retired, `SECURITY.md` was added, and
+the model's status is now *accepted* with the triage policy `strict`
+(166 documented and 41 maintainer tags, none inferred or assumption).
 
 This note is also meant as the template for the models of the buildings and
 collection demos (see "Using this as a template" below).
@@ -24,7 +27,8 @@ collection demos (see "Using this as a template" below).
 | Recon and surface pass (`src/`, `site/safe.js`, `site/_headers`, the workflows, `scripts/`, the README, the engine's `docs/fiware-demo.md`; the repository's settings and the live `/api/config` from their APIs) | about 25 min | About 2,000 lines of Worker code plus a 2,000-line page script. |
 | Draft | about 25 min | Interrupted once by a usage limit. |
 | Sidecar generator, JSON export, validator loop | about 15 min | Four validator rounds; see "Validator and exporter" below. |
-| **Total** | **about 80 min of agent time**, before the maintainer's reading | |
+| Apply the answers: free text to development only, two disclaimers narrowed, tags promoted, two issues filed, backtest re-run, `SECURITY.md`, companions regenerated | about 20 min | One validator round. |
+| **Total** | **about 100 min of agent time**, plus the maintainer's reading | |
 
 The model was started before the engine model was re-bound to `v0.27.1`
 (pointsman#382) and finished after; §1.1 cites the engine model at the
@@ -61,6 +65,35 @@ G (meta). Not used: C (multi-tenant), D (catalogue), F (CDK).
 | Q20 deletion after a day | new |
 | Q21 logs | Geolonia Q49 and Q53 |
 | Q22 triage policy | Geolonia Q111 |
+
+## The questions and the answers
+
+All answered on 2026-12-16. "Yes" means the proposed answer was accepted.
+
+| Q | Question, short | Answer |
+|---|---|---|
+| Q1 | public demo, no availability promise | yes |
+| Q2 | organisation members without write access stay reviewers | yes for now (`D-REVIEW-WRITE-ACCESS`); issue #169 narrows it |
+| Q3 | supported configurations: free text, no queue, localhost origin | **no** for free text: development only until #125 is decided, so reports with it on are `OUT-OF-MODEL: non-default-build`; no queue is development only; the localhost origin is harmless |
+| Q4 | outbound hosts, no processes, listed storage writes | yes |
+| Q5 | add `SECURITY.md` linking the model | yes |
+| Q6 | bind to this repository, engine model as sibling, revise on §1.16 only | yes |
+| Q7 | a steered free-text answer on the residents' map | moot after Q3; `D-PROMPT-INJECTION` and `D-REPORTS-PUBLIC` narrowed to correctness-only, and switching free text on in production is a §1.16 trigger |
+| Q8 | daily ceiling is correctness-only | yes |
+| Q9 | no body limit of the Worker's own | yes |
+| Q10 | CORS is not access control | yes |
+| Q11 | the model reached only through Pointsman | yes |
+| Q12 | no webhook replay detection, no atomicity | yes |
+| Q13 | the `demo` label is a sufficient marker | yes |
+| Q14 | only the Worker and the operator hold the broker key | yes |
+| Q15 | prepared reports only for GitHub issues; the engine doc line is out of date | yes |
+| Q16 | the Pointsman token is scoped to three profiles | yes |
+| Q17 | settings outside the repository are operator configuration | yes; issue #170 makes the `CI` jobs required checks |
+| Q18 | the pull-request author adds nothing in `CI` | yes |
+| Q19 | dependency routing | yes |
+| Q20 | hourly deletion is correctness-only, with its exceptions | yes |
+| Q21 | logs hold ids, numbers and status codes only | yes |
+| Q22 | triage policy `strict` | yes |
 
 ## Questions the bank lacked
 
@@ -103,8 +136,10 @@ In the bank's style, as candidates for the Geolonia extension:
   them.
 - **A configuration that is off in production.** Free text is shipped,
   documented and off. The plugin's support posture has no word for
-  "supported but not switched on"; the draft calls it supported, so reports
-  with it on are in model, and asks (Q3).
+  "supported but not switched on"; the draft called it supported and asked
+  (Q3). The maintainer made it development only, which the posture does
+  express, and the disclaimers built for it shrank to correctness-only.
+  Ask this question first next time: it changes the most text.
 - **Cost as a symptom.** The closed symptom list has nothing for "costs
   money". The model uses `x-cost-overrun`.
 
@@ -147,26 +182,30 @@ organisation member without write access, a pull request's code in CI,
 many addresses using up the issues, and a tenant writer resolving a review.
 The routing table stays out of the repository.
 
+Re-run after the answers: the four items that escalated on an assumption
+(webhook replay, request without `Origin`, organisation member without
+write access, pull request code in CI) now close, and the two about free
+text (#125 and the steered answer) move to
+`OUT-OF-MODEL: non-default-build`. 9 of 18 close, none escalates.
+
 ## Candidate issues (not in the model)
 
 The model describes the demo as it is. These are improvements:
 
-1. **Reviewers**: `MEMBER` lets every organisation member review; check
-   write access with GitHub instead, or say so in `src/review.ts`, whose
-   comment says "members and collaborators of the repository" (Q2).
+1. **Reviewers**: filed as #169 (Q2).
 2. **CORS**: drop `http://localhost:8787` from the production
    `ALLOWED_ORIGINS`; `wrangler dev` can set its own (Q3).
-3. **Required checks**: make the two `CI` jobs required on `main`; their
-   comment already says they can be (Q17).
+3. **Required checks**: filed as #170 (Q17).
 4. **Actions default permission**: the repository's default workflow token
    is `write`; every workflow sets `contents: read`, so `read` as the default
    changes nothing and closes the gap for a future workflow.
 5. **Engine docs**: `docs/fiware-demo.md` in `geolonia/pointsman` says
    issues are made "after a person approves free text"; the code never
    makes one (Q15).
-6. **Webhook replay**: remember `x-github-delivery` for a day, if Q12 is
-   answered "no".
-7. **Free text**: issue #125 stays the gate before it is switched on (Q7).
+6. **Webhook replay**: remember `x-github-delivery` for a day. Q12 accepted
+   the limit, so this is optional hardening.
+7. **Free text**: issue #125 stays the gate; free text is development only
+   until it is decided (Q3).
 
 ## Using this as a template
 

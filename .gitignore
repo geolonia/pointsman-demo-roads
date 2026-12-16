@@ -7,3 +7,4 @@ worker-configuration.d.ts
 wrangler.deploy.json
 test-results/
 playwright-report/
+.threat-model/

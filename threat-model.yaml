@@ -2,14 +2,14 @@
 # Generated from the prose tables; regenerate whenever the prose changes.
 schema: threat-model-sidecar/v2
 project: pointsman-demo-roads
-prose_version: threat-model.md@sha256:a1a85c373dbf7418f6d4b3439a1138598daca6af0fb274f3921f15b93b3ea5e9
-model_status: unratified-draft
+prose_version: threat-model.md@sha256:866e7d20665dfa0ba506752532652da79068f1c9ee041be62b20032600eee5a9
+model_status: accepted
 triage_policy: strict
 confidence:
-  documented: 172
-  maintainer: 0
+  documented: 166
+  maintainer: 41
   inferred: 0
-  assumption: 32
+  assumption: 0
 generation:
   model: Claude Opus 5.5 (claude-opus-5-5)
   effort: low
@@ -25,7 +25,7 @@ components:
     source: README section API for the page
 - name: demo-bridge-host
   scope: in
-  reachability_precondition: reachable from a notification that carries the secret, or from report text a visitor can write
+  reachability_precondition: reachable from a notification that carries the secret, or from report text in the broker
   provenance:
     kind: documented
     source: README section How it works
@@ -81,8 +81,8 @@ host_side_effects:
   - demo-cleanup
   conditions: only to POINTSMAN_URL, BROKER_URL, api.github.com and challenges.cloudflare.com
   provenance:
-    kind: assumption
-    question_id: Q4
+    kind: maintainer
+    date: 2026-12
 - effect: child-processes
   stance: absent
   components:
@@ -92,8 +92,8 @@ host_side_effects:
   - demo-cleanup
   conditions: the Worker runtime has none
   provenance:
-    kind: assumption
-    question_id: Q4
+    kind: maintainer
+    date: 2026-12
 - effect: storage-writes
   stance: present
   components:
@@ -104,8 +104,8 @@ host_side_effects:
   conditions: KV DEMO keys report:, issue:, decision-issue:, decision-pending:, issue-limited:, review-close:, each with a
     time to live; Durable Object counters; the Cache API for read routes
   provenance:
-    kind: assumption
-    question_id: Q4
+    kind: maintainer
+    date: 2026-12
 - effect: visitor-address-kept
   stance: present
   components:
@@ -124,8 +124,8 @@ host_side_effects:
   conditions: console.error and console.warn with entity ids, decision ids, issue numbers and status codes; broker errors
     carry the status only; platform observability is on
   provenance:
-    kind: assumption
-    question_id: Q21
+    kind: maintainer
+    date: 2026-12
 - effect: github-writes
   stance: present
   components:
@@ -163,8 +163,8 @@ entry_points:
     - data
     - size
     obligation_id: treat-report-text-untrusted
-    caller_must_enforce: readers of the report text treat it as untrusted; the operator keeps free text off until issue 125
-      is resolved
+    caller_must_enforce: readers of the report text treat it as untrusted; the operator keeps free text off in production,
+      where it is development only until issue 125 is decided
     provenance:
       kind: documented
       source: issue 125 and README section Limits
@@ -194,8 +194,8 @@ entry_points:
     obligation_id: platform-body-limit
     caller_must_enforce: the platform's request size limit bounds the body
     provenance:
-      kind: assumption
-      question_id: Q9
+      kind: maintainer
+      date: 2026-12
 - id: POST /api/reports/{id}/resolve
   component: demo-api
   parameters:
@@ -248,8 +248,8 @@ entry_points:
     obligation_id: cors-not-access-control
     caller_must_enforce: 'nothing relies on CORS: the API holds no per-user data'
     provenance:
-      kind: assumption
-      question_id: Q10
+      kind: maintainer
+      date: 2026-12
 - id: POST /notify, POST /reviews
   component: demo-bridge-host
   parameters:
@@ -269,8 +269,8 @@ entry_points:
     control_kinds:
     - data
     obligation_id: treat-report-text-untrusted
-    caller_must_enforce: readers of the report text treat it as untrusted; the operator keeps free text off until issue 125
-      is resolved
+    caller_must_enforce: readers of the report text treat it as untrusted; the operator keeps free text off in production,
+      where it is development only until issue 125 is decided
     provenance:
       kind: documented
       source: issue 125
@@ -413,24 +413,24 @@ contract_dimensions:
   conditions: no body size limit of the Worker's own
   property_id: D-BODY-SIZE
   provenance:
-    kind: assumption
-    question_id: Q9
+    kind: maintainer
+    date: 2026-12
 - component: demo-api
   dimension: x-prompt-injection
   status: disclaimed
-  conditions: free text reaches the model when free text is on
+  conditions: in production only the repository's prepared texts reach the model; free text is development only
   property_id: D-PROMPT-INJECTION
   provenance:
-    kind: documented
-    source: issue 125
+    kind: maintainer
+    date: 2026-12
 - component: demo-api
   dimension: x-published-text
   status: disclaimed
-  conditions: every report's text is public on the API and the page
+  conditions: every report is public on the API and the page; in production its text is the repository's own
   property_id: D-REPORTS-PUBLIC
   provenance:
-    kind: documented
-    source: issue 125
+    kind: maintainer
+    date: 2026-12
 - component: demo-api
   dimension: x-cost-exposure
   status: claimed
@@ -500,11 +500,12 @@ contract_dimensions:
 - component: demo-bridge-host
   dimension: x-prompt-injection
   status: disclaimed
-  conditions: the report text reaches the model through the bridge, and the Alert description
+  conditions: the report text reaches the model through the bridge, and the Alert description; in production it is a prepared
+    text or a tenant writer's
   property_id: D-PROMPT-INJECTION
   provenance:
-    kind: documented
-    source: issue 125
+    kind: maintainer
+    date: 2026-12
 - component: demo-github
   dimension: numeric-domain
   status: not-applicable
@@ -518,8 +519,8 @@ contract_dimensions:
   conditions: no atomicity across the writes to Pointsman, the broker, KV and GitHub
   property_id: D-WEBHOOK-DELIVERY
   provenance:
-    kind: assumption
-    question_id: Q12
+    kind: maintainer
+    date: 2026-12
 - component: demo-github
   dimension: recursive-cyclic-topology
   status: not-applicable
@@ -554,8 +555,8 @@ contract_dimensions:
   conditions: a redelivered webhook runs the command again
   property_id: D-WEBHOOK-DELIVERY
   provenance:
-    kind: assumption
-    question_id: Q12
+    kind: maintainer
+    date: 2026-12
 - component: demo-github
   dimension: resource-complexity
   status: claimed
@@ -994,7 +995,6 @@ adversaries:
   scope: in
   capabilities:
   - send-prepared-reports
-  - send-free-text-when-it-is-on-after-a-turnstile-pass
   - many-requests-from-the-addresses-they-control
   - read-every-report-on-the-api
   excluded_capabilities:
@@ -1002,8 +1002,9 @@ adversaries:
   - writing-to-the-broker-directly
   - reviewing-on-github
   - deciding-another-visitor-s-report
+  - sending-free-text-which-is-development-only
   goals:
-  - put-text-on-the-public-map
+  - put-a-report-on-the-public-map
   - use-up-quotas-and-model-calls
   - make-the-app-open-issues
   - inject-script-into-other-visitors-pages
@@ -1048,8 +1049,8 @@ adversaries:
   - get-code-deployed
   - take-a-secret
   provenance:
-    kind: assumption
-    question_id: Q18
+    kind: maintainer
+    date: 2026-12
 - name: reviewer-an-organisation-member-or-collaborator
   scope: out
   capabilities:
@@ -1060,8 +1061,8 @@ adversaries:
   - deploying
   goals: []
   provenance:
-    kind: assumption
-    question_id: Q2
+    kind: maintainer
+    date: 2026-12
 - name: broker-tenant-writer
   scope: out
   capabilities:
@@ -1078,8 +1079,8 @@ adversaries:
   excluded_capabilities: []
   goals: []
   provenance:
-    kind: assumption
-    question_id: Q17
+    kind: maintainer
+    date: 2026-12
 - name: network-observer
   scope: out
   capabilities: []
@@ -1114,8 +1115,8 @@ dependencies:
   covered_here: false
   violation_disposition: 'OUT-OF-MODEL: dependency-contract'
   provenance:
-    kind: assumption
-    question_id: Q16
+    kind: maintainer
+    date: 2026-12
 - name: workers-ai-reached-only-through-pointsman
   relied_on_for: the model's answers, their time and cost bounds, confidentiality of the text
   relied_on_properties: []
@@ -1125,8 +1126,8 @@ dependencies:
   covered_here: false
   violation_disposition: 'OUT-OF-MODEL: dependency-contract'
   provenance:
-    kind: assumption
-    question_id: Q11
+    kind: maintainer
+    date: 2026-12
 - name: geonicdb-tenant-pointsman-demo
   relied_on_for: storing entities, notifications with the secret, tenant access control
   relied_on_properties: []
@@ -1202,13 +1203,13 @@ build_flags:
 - name: TURNSTILE_SECRET and TURNSTILE_SITE_KEY (free text)
   default: 'unset: prepared reports only'
   security_relevant: true
-  maintainer_stance: supported
+  maintainer_stance: dev-only
   affects_properties:
   - property_id: P-FREE-TEXT-GATED
     effect: preserves
   provenance:
-    kind: assumption
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 - name: BRIDGE_QUEUE binding
   default: set in wrangler.jsonc
   security_relevant: true
@@ -1217,16 +1218,16 @@ build_flags:
   - property_id: P-NOTIFY-SECRET-ROUTES
     effect: preserves
   provenance:
-    kind: assumption
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 - name: ALLOWED_ORIGINS
   default: the two addresses of the page and http://localhost:8787
   security_relevant: false
   maintainer_stance: supported
   affects_properties: []
   provenance:
-    kind: assumption
-    question_id: Q3
+    kind: maintainer
+    date: 2026-12
 - name: DAILY_LIMIT, DAILY_ISSUE_LIMIT
   default: 300 and 20
   security_relevant: true
@@ -1482,26 +1483,27 @@ properties_disclaimed:
   components:
   - demo-api
   - demo-bridge-host
-  conditions: 'resistance to report text that steers the model''s answers; with free text on, a steered answer can put the
-    text on the residents'' map. Boundary: demo-api, demo-bridge-host; today only prepared texts reach the model; the decision
-    side is the engine''s D-PROMPT-INJECTION; visitors can never publish free text by the button and it never goes to GitHub.
-    Basis: stated'
-  tier: security-critical
+  conditions: 'resistance to report text that steers the model''s answers, for the texts that reach the model in the supported
+    configuration: the repository''s prepared texts and whatever a tenant writer stores. Boundary: demo-api, demo-bridge-host;
+    visitors cannot write report text in production, because free text is development only (§1.6); the decision side is the
+    engine''s D-PROMPT-INJECTION; a tenant writer is D-BROKER-TENANT-WRITERS. Basis: stated'
+  tier: correctness-only
   false_friend: false
   provenance:
-    kind: documented
-    source: 'issue 125: a visitor can try to steer the answers'
+    kind: maintainer
+    date: 2026-12
 - id: D-REPORTS-PUBLIC
   components:
   - demo-api
   - demo-page
-  conditions: 'privacy or moderation of report text: every report, its location, answers and NGSI-LD data are public on /api/*
-    and on the page. Boundary: demo-api, demo-page; prepared texts are the repository''s own. Basis: stated'
-  tier: security-critical
+  conditions: 'secrecy of reports: every report, its location, answers and NGSI-LD data are public on /api/* and on the page.
+    Boundary: demo-api, demo-page; in production the texts are the repository''s own prepared texts, so moderation of visitors''
+    text does not arise; with free text on (development only) it would be shown unmoderated. Basis: stated'
+  tier: correctness-only
   false_friend: false
   provenance:
     kind: documented
-    source: 'issue 125: shown to every visitor without moderation; README section Limits: do not write personal data'
+    source: 'README section Limits: do not write personal data'
 - id: D-CORS-NOT-ACCESS-CONTROL
   components:
   - demo-api
@@ -1510,8 +1512,8 @@ properties_disclaimed:
   tier: correctness-only
   false_friend: true
   provenance:
-    kind: assumption
-    question_id: Q10
+    kind: maintainer
+    date: 2026-12
 - id: D-BODY-SIZE
   components:
   - demo-api
@@ -1520,8 +1522,8 @@ properties_disclaimed:
   tier: correctness-only
   false_friend: false
   provenance:
-    kind: assumption
-    question_id: Q9
+    kind: maintainer
+    date: 2026-12
 - id: D-RATE-LIMIT-PRECISION
   components:
   - demo-api
@@ -1539,12 +1541,12 @@ properties_disclaimed:
   components:
   - demo-github
   conditions: 'that only people with write access may review: GitHub reports MEMBER for every organisation member and COLLABORATOR
-    for any invited collaborator. Boundary: demo-github. Basis: code'
+    for any invited collaborator. Boundary: demo-github; narrowing it is issue 169. Basis: code'
   tier: security-critical
   false_friend: true
   provenance:
-    kind: assumption
-    question_id: Q2
+    kind: maintainer
+    date: 2026-12
 - id: D-WEBHOOK-DELIVERY
   components:
   - demo-github
@@ -1554,8 +1556,8 @@ properties_disclaimed:
   tier: correctness-only
   false_friend: false
   provenance:
-    kind: assumption
-    question_id: Q12
+    kind: maintainer
+    date: 2026-12
 - id: D-ISSUE-ALERT-BEST-EFFORT
   components:
   - demo-bridge-host
@@ -1635,14 +1637,15 @@ properties_disclaimed:
 downstream_responsibilities:
 - id: keep-free-text-off
   component: demo-api
-  statement: Keep free text off until issue 125 is resolved, or accept its stated limits
+  statement: 'Keep free text off in production: it is development only until issue 125 is decided, and switching it on revises
+    this model'
   enforces:
   - treat-report-text-untrusted
   - D-PROMPT-INJECTION
   - D-REPORTS-PUBLIC
   provenance:
-    kind: documented
-    source: "issue\n  125"
+    kind: maintainer
+    date: 2026-12
 - id: keep-build-settings
   component: demo-build
   statement: Keep the Worker's secrets and the Workers Builds settings as the README lists them, with preview builds off
@@ -1670,20 +1673,20 @@ downstream_responsibilities:
     source: src/github.ts header comment
 - id: decide-reviewers
   component: demo-github
-  statement: 'Decide who may review: organisation members and collaborators are reviewers today'
+  statement: 'Decide who may review: organisation members and collaborators are reviewers today; issue 169 narrows it'
   enforces:
   - D-REVIEW-WRITE-ACCESS
   provenance:
-    kind: assumption
-    question_id: Q2
+    kind: maintainer
+    date: 2026-12
 - id: operator-settings
   component: demo-build
-  statement: Rules on main and settings outside the repository are operator configuration
+  statement: Rules on main and settings outside the repository are operator configuration; required CI checks are issue 170
   enforces:
   - platform-body-limit
   provenance:
-    kind: assumption
-    question_id: Q17
+    kind: maintainer
+    date: 2026-12
 - id: no-personal-data-visitors
   component: demo-api
   statement: Visitors write no personal data
@@ -1705,11 +1708,11 @@ known_misuses:
 - id: M-FREE-TEXT-ON
   components:
   - demo-api
-  pattern: switching free text on without resolving issue 125
-  safer_alternative: resolve issue 125 first, or keep free text off
+  pattern: switching free text on in production before issue 125 is decided
+  safer_alternative: decide issue 125 and revise this model first, or keep free text off
   provenance:
-    kind: documented
-    source: issue 125
+    kind: maintainer
+    date: 2026-12
 - id: M-PREVIEW-BUILDS
   components:
   - demo-build
