@@ -1,0 +1,820 @@
+{
+  "spec_version": 1,
+  "repository": "https://github.com/geolonia/pointsman-demo-roads",
+  "commit": "17fda06ed595fa796890e81666e62e9bc27c999d",
+  "date": "2026-12-16",
+  "scope_subpath": null,
+  "description": "The roads demo shows Pointsman on a FIWARE data platform. A visitor picks a prepared road restriction report (or, when it is switched on, writes one); the Worker stores it as a `RoadRestriction` entity in the GeonicDB context broker; the broker notifies the Worker, whose bridge asks Pointsman to check it; reports that need a person become GitHub issues here, and team members answer them with `/publish` or `/reject`. Everything is deleted after a day.",
+  "confidence": {
+    "documented": 172,
+    "inferred": 32
+  },
+  "components": [
+    {
+      "name": "demo-api",
+      "entry_points": [
+        "POST /api/reports",
+        "POST /api/reports, POST /api/reports/{id}/resolve",
+        "POST /api/reports/{id}/resolve",
+        "GET /api/reports, GET /api/reports/{id}, GET /api/decisions, GET /api/stats, GET /api/config",
+        "GET /api/graph",
+        "every /api/* route and OPTIONS"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README section API for the page"
+    },
+    {
+      "name": "demo-bridge-host",
+      "entry_points": [
+        "POST /notify, POST /reviews",
+        "POST /notify, queue messages",
+        "queue pointsman-demo-bridge"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README section How it works"
+    },
+    {
+      "name": "demo-github",
+      "entry_points": [
+        "POST /github/webhook"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README How it works item 6"
+    },
+    {
+      "name": "demo-cleanup",
+      "entry_points": [
+        "cron 17 * * * *"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README How it works item 8"
+    },
+    {
+      "name": "demo-page",
+      "entry_points": [],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README section The page"
+    },
+    {
+      "name": "demo-build",
+      "entry_points": [
+        "the Workers Builds build",
+        "workflow CI on pull_request"
+      ],
+      "touches": [],
+      "in_scope": true,
+      "provenance": "documented",
+      "source": "README sections Deployment and Examples check"
+    }
+  ],
+  "out_of_scope": [
+    {
+      "item": "engine-checkout",
+      "reason": "out of scope, per §1.3: out (§1.3, sibling model)",
+      "provenance": "documented",
+      "source": "scripts/fetch-engine.mjs header comment"
+    },
+    {
+      "item": "operator-scripts",
+      "reason": "out of scope, per §1.3: out (§1.3)",
+      "provenance": "documented",
+      "source": "README section Setup"
+    },
+    {
+      "item": "tests",
+      "reason": "out of scope, per §1.3: out (§1.3)",
+      "provenance": "documented",
+      "source": "README section Development"
+    }
+  ],
+  "trust_boundaries": [
+    {
+      "component": "demo-api",
+      "boundary": "A finding in `demo-api` is in model if a visitor can reach it with an HTTP request to `/api/*`.",
+      "provenance": "documented",
+      "reachability_precondition": "reachable from an HTTP request to /api/*"
+    },
+    {
+      "component": "demo-bridge-host",
+      "boundary": "A finding in `demo-bridge-host` is in model if it is reachable from a notification that carries the secret, or from report text a visitor can write.",
+      "provenance": "documented",
+      "reachability_precondition": "reachable from a notification that carries the secret, or from report text a visitor can write"
+    },
+    {
+      "component": "demo-github",
+      "boundary": "A finding in `demo-github` is in model if it is reachable from a comment on a public issue of this repository.",
+      "provenance": "documented",
+      "reachability_precondition": "reachable from a comment on a public issue of this repository"
+    },
+    {
+      "component": "demo-cleanup",
+      "boundary": "A finding in `demo-cleanup` is in model if it is reachable from data the hourly run reads from the broker and Pointsman.",
+      "provenance": "documented",
+      "reachability_precondition": "reachable from data the hourly run reads from the broker and Pointsman"
+    },
+    {
+      "component": "demo-page",
+      "boundary": "A finding in `demo-page` is in model if it is reachable from data the Worker serves: report text, answers, the graph SVG.",
+      "provenance": "documented",
+      "reachability_precondition": "reachable from data the Worker serves: report text, answers, the graph SVG"
+    },
+    {
+      "component": "demo-build",
+      "boundary": "A finding in `demo-build` is in model if it is reachable from a pull request or from the `engine.json` pin.",
+      "provenance": "documented",
+      "reachability_precondition": "reachable from a pull request or from the engine.json pin"
+    }
+  ],
+  "entry_points": [
+    {
+      "entry_point": "POST /api/reports",
+      "parameter": "prepared and lang",
+      "attacker_controllable": "yes",
+      "component": "demo-api",
+      "caller_must_enforce": "none — P-FREE-TEXT-GATED",
+      "provenance": "documented",
+      "source": "src/reports.ts function parseReport"
+    },
+    {
+      "entry_point": "POST /api/reports",
+      "parameter": "free-text roadName, status, description, location",
+      "attacker_controllable": "yes",
+      "component": "demo-api",
+      "caller_must_enforce": "readers of the report text treat it as untrusted; the operator keeps free text off until issue 125 is resolved",
+      "provenance": "documented",
+      "source": "issue 125 and README section Limits"
+    },
+    {
+      "entry_point": "POST /api/reports",
+      "parameter": "turnstile token",
+      "attacker_controllable": "yes",
+      "component": "demo-api",
+      "caller_must_enforce": "none — P-FREE-TEXT-GATED",
+      "provenance": "documented",
+      "source": "README section Limits"
+    },
+    {
+      "entry_point": "POST /api/reports, POST /api/reports/{id}/resolve",
+      "parameter": "cf-connecting-ip, set by the platform",
+      "attacker_controllable": "yes",
+      "component": "demo-api",
+      "caller_must_enforce": "none — P-PER-VISITOR-RATE",
+      "provenance": "documented",
+      "source": "README section Limits"
+    },
+    {
+      "entry_point": "POST /api/reports, POST /api/reports/{id}/resolve",
+      "parameter": "body size",
+      "attacker_controllable": "yes",
+      "component": "demo-api",
+      "caller_must_enforce": "the platform's request size limit bounds the body",
+      "provenance": "inferred",
+      "source": "open question Q9"
+    },
+    {
+      "entry_point": "POST /api/reports/{id}/resolve",
+      "parameter": "{id} in the path",
+      "attacker_controllable": "yes",
+      "component": "demo-api",
+      "caller_must_enforce": "none — P-READ-ROUTES-FIXED",
+      "provenance": "documented",
+      "source": "README section API for the page"
+    },
+    {
+      "entry_point": "POST /api/reports/{id}/resolve",
+      "parameter": "action, key",
+      "attacker_controllable": "yes",
+      "component": "demo-api",
+      "caller_must_enforce": "none — P-VISITOR-DECIDES-OWN-PREPARED",
+      "provenance": "documented",
+      "source": "README section API for the page"
+    },
+    {
+      "entry_point": "GET /api/reports, GET /api/reports/{id}, GET /api/decisions, GET /api/stats, GET /api/config",
+      "parameter": "the path and the report id",
+      "attacker_controllable": "yes",
+      "component": "demo-api",
+      "caller_must_enforce": "visitors write no personal data: every report is public",
+      "provenance": "documented",
+      "source": "README section Limits: do not write personal data"
+    },
+    {
+      "entry_point": "GET /api/graph",
+      "parameter": "format, lang",
+      "attacker_controllable": "yes",
+      "component": "demo-api",
+      "caller_must_enforce": "none — P-READ-ROUTES-FIXED",
+      "provenance": "documented",
+      "source": "README section API for the page"
+    },
+    {
+      "entry_point": "every /api/* route and OPTIONS",
+      "parameter": "Origin header",
+      "attacker_controllable": "yes",
+      "component": "demo-api",
+      "caller_must_enforce": "nothing relies on CORS: the API holds no per-user data",
+      "provenance": "inferred",
+      "source": "open question Q10"
+    },
+    {
+      "entry_point": "POST /notify, POST /reviews",
+      "parameter": "x-bridge-secret header",
+      "attacker_controllable": "yes",
+      "component": "demo-bridge-host",
+      "caller_must_enforce": "none — P-NOTIFY-SECRET-ROUTES",
+      "provenance": "documented",
+      "source": "README section Setup, the NOTIFY_SECRET row"
+    },
+    {
+      "entry_point": "POST /notify, queue messages",
+      "parameter": "the notified entity's attributes, read from the broker",
+      "attacker_controllable": "yes",
+      "component": "demo-bridge-host",
+      "caller_must_enforce": "readers of the report text treat it as untrusted; the operator keeps free text off until issue 125 is resolved",
+      "provenance": "documented",
+      "source": "issue 125"
+    },
+    {
+      "entry_point": "queue pointsman-demo-bridge",
+      "parameter": "message body, written by the bridge",
+      "attacker_controllable": "no",
+      "component": "demo-bridge-host",
+      "caller_must_enforce": "none — P-NOTIFY-SECRET-ROUTES",
+      "provenance": "documented",
+      "source": "README: the Worker puts the id and type on a queue"
+    },
+    {
+      "entry_point": "POST /github/webhook",
+      "parameter": "x-hub-signature-256",
+      "attacker_controllable": "yes",
+      "component": "demo-github",
+      "caller_must_enforce": "none — P-WEBHOOK-SIGNED",
+      "provenance": "documented",
+      "source": "src/github.ts function verifyWebhook comment"
+    },
+    {
+      "entry_point": "POST /github/webhook",
+      "parameter": "the comment body",
+      "attacker_controllable": "yes",
+      "component": "demo-github",
+      "caller_must_enforce": "none — P-REVIEWERS-ONLY",
+      "provenance": "documented",
+      "source": "src/review.ts header comment"
+    },
+    {
+      "entry_point": "POST /github/webhook",
+      "parameter": "author_association, labels, issue state, set by GitHub inside the signed payload",
+      "attacker_controllable": "no",
+      "component": "demo-github",
+      "caller_must_enforce": "none — P-WEBHOOK-SIGNED",
+      "provenance": "documented",
+      "source": "src/index.ts webhook comment: only members can set the demo label"
+    },
+    {
+      "entry_point": "cron 17 * * * *",
+      "parameter": "entities, createdAt, Decision links and reviews read from the broker and Pointsman",
+      "attacker_controllable": "yes",
+      "component": "demo-cleanup",
+      "caller_must_enforce": "none — P-DELETE-AFTER-A-DAY",
+      "provenance": "documented",
+      "source": "README section Limits"
+    },
+    {
+      "entry_point": "the Workers Builds build",
+      "parameter": "engine.json repository and ref",
+      "attacker_controllable": "no",
+      "component": "demo-build",
+      "caller_must_enforce": "none — P-ENGINE-PIN-FIXED",
+      "provenance": "documented",
+      "source": "scripts/fetch-engine.mjs header comment"
+    },
+    {
+      "entry_point": "the Workers Builds build",
+      "parameter": "DEMO_KV_ID and the Worker's secrets",
+      "attacker_controllable": "no",
+      "component": "demo-build",
+      "caller_must_enforce": "the operator keeps the build settings and the Worker's secrets as the README lists them",
+      "provenance": "documented",
+      "source": "README sections Setup and Deployment"
+    },
+    {
+      "entry_point": "workflow CI on pull_request",
+      "parameter": "the pull request's files",
+      "attacker_controllable": "yes",
+      "component": "demo-build",
+      "caller_must_enforce": "none — P-CI-NO-SECRETS-ON-PR",
+      "provenance": "documented",
+      "source": ".github/workflows/ci.yml permissions"
+    }
+  ],
+  "environment": {
+    "assumes": [
+      "The Worker runs on Cloudflare Workers with compatibility date `2026-10-01` and the flag `global_fetch_strictly_public`, so its fetches leave through the public network.",
+      "Requests are handled concurrently; the daily counters are Durable Objects, which handle one call at a time.",
+      "KV shows a write in other locations up to a minute late.",
+      "The page needs a current browser."
+    ],
+    "does_not": [
+      "no child-processes (demo-api, demo-bridge-host, demo-github, demo-cleanup)"
+    ],
+    "provenance": "inferred"
+  },
+  "build_variants": [
+    {
+      "name": "TURNSTILE_SECRET and TURNSTILE_SITE_KEY (free text)",
+      "default": "unset: prepared reports only",
+      "effect": "preserves P-FREE-TEXT-GATED",
+      "discouraged": false,
+      "provenance": "inferred",
+      "source": "open question Q3"
+    },
+    {
+      "name": "BRIDGE_QUEUE binding",
+      "default": "set in wrangler.jsonc",
+      "effect": "preserves P-NOTIFY-SECRET-ROUTES",
+      "discouraged": false,
+      "provenance": "inferred",
+      "source": "open question Q3"
+    },
+    {
+      "name": "ALLOWED_ORIGINS",
+      "default": "the two addresses of the page and http://localhost:8787",
+      "effect": "no effect on claimed properties",
+      "discouraged": false,
+      "provenance": "inferred",
+      "source": "open question Q3"
+    },
+    {
+      "name": "DAILY_LIMIT, DAILY_ISSUE_LIMIT",
+      "default": "300 and 20",
+      "effect": "narrows P-DAILY-REPORT-CEILING; narrows P-ISSUE-CEILING",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "src/env.ts function checkEnv"
+    },
+    {
+      "name": "workers_dev",
+      "default": "on",
+      "effect": "no effect on claimed properties",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "wrangler.jsonc comment on routes"
+    },
+    {
+      "name": "Workers Builds preview builds",
+      "default": "off, outside the repository",
+      "effect": "voids P-CI-NO-SECRETS-ON-PR",
+      "discouraged": true,
+      "provenance": "documented",
+      "source": "README section Deployment: previews would run pull request code"
+    },
+    {
+      "name": "engine/ as a link to a local checkout",
+      "default": "none",
+      "effect": "voids P-ENGINE-PIN-FIXED",
+      "discouraged": false,
+      "provenance": "documented",
+      "source": "scripts/fetch-engine.mjs comment: a link is for development"
+    }
+  ],
+  "adversaries": {
+    "in_scope": [
+      "anonymous-visitor",
+      "visitor-with-a-report-key",
+      "github-commenter",
+      "pull-request-author"
+    ],
+    "out_of_scope": [
+      "reviewer-an-organisation-member-or-collaborator",
+      "broker-tenant-writer",
+      "operator-cloudflare-account-repository-admin",
+      "network-observer"
+    ],
+    "provenance": "inferred"
+  },
+  "properties_provided": [
+    {
+      "property": "P-NOTIFY-SECRET-ROUTES",
+      "violation_symptom": "x-authentication-bypass",
+      "severity_tier": "security",
+      "conditions": "/notify and /reviews reach the bridge only through the engine's handleRequest, which refuses a request whose x-bridge-secret is not NOTIFY_SECRET (engine P-BRIDGE-NOTIFY-SECRET); the queue consumer handles only messages the bridge queued, and the demo adds no other way into the bridge. Conditions: NOTIFY_SECRET is set, which checkEnv requires",
+      "provenance": "documented",
+      "source": "README section Setup, the NOTIFY_SECRET row"
+    },
+    {
+      "property": "P-WEBHOOK-SIGNED",
+      "violation_symptom": "integrity-bypass",
+      "severity_tier": "security",
+      "conditions": "the webhook acts only on a delivery whose X-Hub-Signature-256 is the HMAC-SHA256 of the raw body with GITHUB_WEBHOOK_SECRET, compared in constant time; otherwise it answers 401 and does nothing",
+      "provenance": "documented",
+      "source": "src/github.ts function verifyWebhook comment"
+    },
+    {
+      "property": "P-REVIEWERS-ONLY",
+      "violation_symptom": "integrity-bypass",
+      "severity_tier": "security",
+      "conditions": "a slash command is acted on only when the delivery is a new comment, not from a bot, on an open issue (not a pull request) with the demo label, whose author's author_association is OWNER, MEMBER or COLLABORATOR, and only for an issue the demo opened in the last two days. Anyone else gets at most one reply per issue and day",
+      "provenance": "documented",
+      "source": "README section Limits: slash commands are read only on open issues with the demo label; src/review.ts header comment"
+    },
+    {
+      "property": "P-NO-VISITOR-TEXT-TO-GITHUB",
+      "violation_symptom": "x-unreviewed-publication",
+      "severity_tier": "security",
+      "conditions": "only prepared reports open issues, so an issue's title and body hold only the repository's own texts from src/reports.ts, the model's answer values and probabilities, and the rule; free text never goes to GitHub, and a visitor cannot publish free text with the page's button",
+      "provenance": "documented",
+      "source": "README How it works item 3: free text from visitors never goes to GitHub"
+    },
+    {
+      "property": "P-VISITOR-DECIDES-OWN-PREPARED",
+      "violation_symptom": "integrity-bypass",
+      "severity_tier": "security",
+      "conditions": "POST /api/reports/{id}/resolve resolves a report only with the key whose SHA-256 the Worker stored when the report was sent, only for a prepared report, only once, and only while its first check waits for a person",
+      "provenance": "documented",
+      "source": "README section API for the page"
+    },
+    {
+      "property": "P-FREE-TEXT-GATED",
+      "violation_symptom": "bad-data-accepted",
+      "severity_tier": "security",
+      "conditions": "a report that is not a known prepared id is accepted only when TURNSTILE_SECRET is set and Turnstile's siteverify confirms the token; its description is 5 to 300 characters, its road name at most 60, its location a Point or a LineString of 2 to 20 positions inside the demo area",
+      "provenance": "documented",
+      "source": "README section Limits"
+    },
+    {
+      "property": "P-READ-ROUTES-FIXED",
+      "violation_symptom": "x-path-injection",
+      "severity_tier": "security",
+      "conditions": "the read routes and the resolve route forward only fixed paths to Pointsman and the broker: a report id must match urn:ngsi-ld:RoadRestriction:demo- and a UUID, format and lang must be one of two values each, and a decision id read back must be letters, digits and dashes",
+      "provenance": "documented",
+      "source": "src/index.ts comment: no path parts reach Pointsman"
+    },
+    {
+      "property": "P-PAGE-TEXT-ONLY",
+      "violation_symptom": "x-script-injection",
+      "severity_tier": "security",
+      "conditions": "the page puts data from the API into the document only as text (el() with text nodes) and puts the graph SVG in only after reducing it to an allow-list of elements and attributes without outside resources; the page is served with a Content-Security-Policy, and the Worker's own answers with default-src 'none'",
+      "provenance": "documented",
+      "source": "site/safe.js header comment; README section Limits"
+    },
+    {
+      "property": "P-ENGINE-PIN-FIXED",
+      "violation_symptom": "integrity-bypass",
+      "severity_tier": "security",
+      "conditions": "the build runs bridge code only from geolonia/pointsman at the 40-character commit in engine.json; another repository or a short ref stops the build, and a partial fetch never stays as engine/",
+      "provenance": "documented",
+      "source": "scripts/fetch-engine.mjs header comment: the repository is fixed here"
+    },
+    {
+      "property": "P-CI-NO-SECRETS-ON-PR",
+      "violation_symptom": "info-leak",
+      "severity_tier": "security",
+      "conditions": "the CI workflow, the only one a pull request triggers, runs with contents: read, keeps no credentials in the checkout and uses no secrets; the examples check, which holds POINTSMAN_CHECK_TOKEN, runs only on its schedule or by hand",
+      "provenance": "documented",
+      "source": ".github/workflows/examples-check.yml header comment: no pull request trigger"
+    },
+    {
+      "property": "P-DAILY-REPORT-CEILING",
+      "violation_symptom": "x-cost-overrun",
+      "severity_tier": "correctness",
+      "conditions": "at most DAILY_LIMIT reports a UTC day are accepted, counted in a Durable Object that holds under parallel requests; a report the broker refused gives its slot back, and when the counter cannot be reached, reports are refused. Each report is at most three Pointsman calls, two with the model",
+      "provenance": "documented",
+      "source": "README section Limits"
+    },
+    {
+      "property": "P-PER-VISITOR-RATE",
+      "violation_symptom": "x-cost-overrun",
+      "severity_tier": "correctness",
+      "conditions": "at most 10 report or resolve requests per address and minute",
+      "provenance": "documented",
+      "source": "README section Limits"
+    },
+    {
+      "property": "P-ISSUE-CEILING",
+      "violation_symptom": "x-cost-overrun",
+      "severity_tier": "correctness",
+      "conditions": "at most DAILY_ISSUE_LIMIT issues a UTC day, issues for at most 2 reports per visitor a day, and one reply per issue and day to a person who may not review",
+      "provenance": "documented",
+      "source": "README section Limits"
+    },
+    {
+      "property": "P-ISSUE-FOR-PREPARED",
+      "violation_symptom": "wrong-output",
+      "severity_tier": "correctness",
+      "conditions": "a prepared report whose first check is review or urgent gets one issue, unless a limit stops it, a person already decided it, or GitHub or the broker refuses; a retried notification does not open a second issue",
+      "provenance": "documented",
+      "source": "src/index.ts comment at line 278"
+    },
+    {
+      "property": "P-DELETE-AFTER-A-DAY",
+      "violation_symptom": "x-data-retained",
+      "severity_tier": "correctness",
+      "conditions": "every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while the rest goes on. Walks along replaced Decision entities stop after 50; a run reads at most 5000 reports and 10 pages of reviews per profile",
+      "provenance": "documented",
+      "source": "README section Limits: everything is deleted after a day"
+    },
+    {
+      "property": "P-ERRORS-NO-REPORT-TEXT",
+      "violation_symptom": "info-leak",
+      "severity_tier": "correctness",
+      "conditions": "broker errors carry only the status, because bodies may echo report text; the Worker's error answers are fixed strings",
+      "provenance": "documented",
+      "source": "src/broker.ts class BrokerError comment"
+    }
+  ],
+  "properties_not_provided": [
+    {
+      "property": "D-PROMPT-INJECTION",
+      "reason": "resistance to report text that steers the model's answers; with free text on, a steered answer can put the text on the residents' map. Boundary: demo-api, demo-bridge-host; today only prepared texts reach the model; the decision side is the engine's D-PROMPT-INJECTION; visitors can never publish free text by the button and it never goes to GitHub. Basis: stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "issue 125: a visitor can try to steer the answers"
+    },
+    {
+      "property": "D-REPORTS-PUBLIC",
+      "reason": "privacy or moderation of report text: every report, its location, answers and NGSI-LD data are public on /api/* and on the page. Boundary: demo-api, demo-page; prepared texts are the repository's own. Basis: stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "issue 125: shown to every visitor without moderation; README section Limits: do not write personal data"
+    },
+    {
+      "property": "D-CORS-NOT-ACCESS-CONTROL",
+      "reason": "access control by origin: CORS answers only browsers of the listed origins, and a request without an Origin header is answered. Boundary: demo-api; every /api/* route. Basis: code",
+      "false_friend": true,
+      "provenance": "inferred",
+      "source": "open question Q10"
+    },
+    {
+      "property": "D-BODY-SIZE",
+      "reason": "a request body limit of the Worker's own; the body is read whole before the field checks. Boundary: demo-api; the platform's limit applies. Basis: absence",
+      "false_friend": false,
+      "provenance": "inferred",
+      "source": "open question Q9"
+    },
+    {
+      "property": "D-RATE-LIMIT-PRECISION",
+      "reason": "per-person limits: limits are per address or IPv6 /64, so someone with many addresses can use up the day's reports and issues and keep others out until the UTC day ends. Boundary: demo-api, demo-bridge-host, demo-github; the daily totals still hold. Basis: stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "README section Limits: someone with many addresses can still use up the day's issues"
+    },
+    {
+      "property": "D-REVIEW-WRITE-ACCESS",
+      "reason": "that only people with write access may review: GitHub reports MEMBER for every organisation member and COLLABORATOR for any invited collaborator. Boundary: demo-github. Basis: code",
+      "false_friend": true,
+      "provenance": "inferred",
+      "source": "open question Q2"
+    },
+    {
+      "property": "D-WEBHOOK-DELIVERY",
+      "reason": "replay detection for webhook deliveries, and atomicity across the writes to Pointsman, the broker, KV and GitHub. Boundary: demo-github; a second delivery of the same signed payload runs the command again, and Pointsman answers 409 for a resolved review. Basis: code",
+      "false_friend": false,
+      "provenance": "inferred",
+      "source": "open question Q12"
+    },
+    {
+      "property": "D-ISSUE-ALERT-BEST-EFFORT",
+      "reason": "that every issue and Alert is made: they are not tried again after GitHub or the broker refuses. Boundary: demo-bridge-host; the decision itself is retried by the bridge. Basis: stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "README section How it works: the issue and the Alert are not tried again"
+    },
+    {
+      "property": "D-BROKER-TENANT-WRITERS",
+      "reason": "protection against holders of the broker tenant key: they can create reports past Turnstile and the limits, resolve reviews and name reviewedBy. Boundary: demo-api, demo-bridge-host, demo-github; the engine's D-BRIDGE-BROKER-ACCESS-CONTROL. Basis: stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "README How it works item 7: any app that writes the result resolves the review"
+    },
+    {
+      "property": "D-GITHUB-ISSUES-KEPT",
+      "reason": "deletion of issues: the cleanup closes them, and their text and comments stay public on GitHub. Boundary: demo-cleanup, demo-github; prepared texts only. Basis: stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "README section Limits: the issues, closed"
+    },
+    {
+      "property": "D-DELETION-EXCEPTIONS",
+      "reason": "deletion of copies outside the broker and KV: messages in the dead-letter queue up to its retention, platform request logs, work orders from scripts/work-order.mjs, and the visitor counters for two days. Boundary: demo-cleanup, demo-api. Basis: stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "README sections How it works and Limits"
+    },
+    {
+      "property": "D-MODEL-ACCURACY",
+      "reason": "that a prepared report keeps giving its expected action after a model update. Boundary: demo-api; the weekly examples check finds a miss. Basis: stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "README section Examples check"
+    },
+    {
+      "property": "D-BUILD-DEPENDENCIES",
+      "reason": "review of npm packages beyond the lockfile and Dependabot's cooldown. Boundary: demo-build. Basis: absence",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": ".github/dependabot.yml comments"
+    },
+    {
+      "property": "D-PUBLIC-IDENTIFIERS",
+      "reason": "secrecy of the settings in wrangler.jsonc: the GitHub App and installation ids, the Pointsman and broker URLs, the tenant name, the Turnstile site key. Boundary: demo-build, demo-api; secrets are the README's list. Basis: stated",
+      "false_friend": false,
+      "provenance": "documented",
+      "source": "README section Setup: secrets are set with wrangler secret put"
+    }
+  ],
+  "attack_classes": [
+    "put-text-on-the-public-map",
+    "use-up-quotas-and-model-calls",
+    "make-the-app-open-issues",
+    "inject-script-into-other-visitors-pages",
+    "publish-their-own-report-without-a-person",
+    "resolve-a-report",
+    "make-the-app-comment-in-a-loop",
+    "get-code-deployed",
+    "take-a-secret"
+  ],
+  "downstream_responsibilities": [
+    "Keep free text off until issue 125 is resolved, or accept its stated limits",
+    "Keep the Worker's secrets and the Workers Builds settings as the README lists them, with preview builds off",
+    "Give the broker tenant key only to apps that may publish reports",
+    "Keep the GitHub App limited to Issues on this repository",
+    "Decide who may review: organisation members and collaborators are reviewers today",
+    "Rules on main and settings outside the repository are operator configuration",
+    "Visitors write no personal data",
+    "Apps that read the broker or the API treat report text and the Alert description as untrusted"
+  ],
+  "known_misuse": [
+    {
+      "pattern": "switching free text on without resolving issue 125",
+      "why_unsafe": "visitors' text then goes unmoderated to every visitor and, through a steered answer, to the residents' map.",
+      "instead": "resolve issue 125 first, or keep free text off"
+    },
+    {
+      "pattern": "turning on preview builds in Workers Builds",
+      "why_unsafe": "pull request code would run against the real broker and GitHub with the Worker's secrets.",
+      "instead": "keep preview builds off"
+    },
+    {
+      "pattern": "adding a route to the Worker without listing it in run_worker_first and isWorkerPath",
+      "why_unsafe": "the route is then served as a static file or not at all, and the Worker's headers and checks are skipped.",
+      "instead": "keep the two lists in step"
+    },
+    {
+      "pattern": "putting API data into the page with innerHTML",
+      "why_unsafe": "report text is written by visitors and would run as markup in other visitors' pages.",
+      "instead": "use el() from safe.js"
+    },
+    {
+      "pattern": "deploying with engine/ linked to a local checkout",
+      "why_unsafe": "the build then runs uncommitted engine code and skips the pin check.",
+      "instead": "run pnpm engine for the pinned commit"
+    }
+  ],
+  "known_non_findings": [
+    {
+      "reported_as": "the API returns other visitors' reports, locations and NGSI-LD data without authentication",
+      "why_safe": "Covers demo-api; symptom 'info-leak'. Exact-match conditions (§1.15): the data is a report of the last day and its decisions; no secret or token is in the answer.",
+      "cites": "properties_not_provided[1]",
+      "suppression": "the data is a report of the last day and its decisions; no secret or token is in the answer"
+    },
+    {
+      "reported_as": "the GitHub App id, installation id, broker URL, tenant name or Turnstile site key is public",
+      "why_safe": "Covers demo-api, demo-build; symptom 'info-leak'. Exact-match conditions (§1.15): the value is one of those in `wrangler.jsonc` or `/api/config`, not a secret of the README's list.",
+      "cites": "properties_not_provided[13]",
+      "suppression": "the value is one of those in wrangler.jsonc or /api/config, not a secret of the README's list"
+    }
+  ],
+  "dispositions": [
+    "valid",
+    "valid_hardening",
+    "out_of_model_trusted_input",
+    "out_of_model_adversary",
+    "out_of_model_unsupported_component",
+    "out_of_model_non_default_build",
+    "by_design_disclaimed",
+    "known_non_finding",
+    "model_gap"
+  ],
+  "open_questions": [
+    {
+      "claim": "Q1: Is the demo a public demo with no availability promise, one deployment on two addresses, data public and gone after a day, so that outages and slowness are not security findings?",
+      "field": "description",
+      "proposed": "yes."
+    },
+    {
+      "claim": "Q2: `author_association` `MEMBER` is every member of the organisation, and `COLLABORATOR` any invited collaborator, whatever their permission. Should organisation members without write access stay reviewers?",
+      "field": "description",
+      "proposed": "yes for now, stated as `D-REVIEW-WRITE-ACCESS`; narrowing it to write access (a permission check against GitHub) is a candidate issue."
+    },
+    {
+      "claim": "Q3: Which configurations are supported: free text switched on with Turnstile, the Worker without `BRIDGE_QUEUE`, and `http://localhost:8787` in the production `ALLOWED_ORIGINS`?",
+      "field": "build_variants",
+      "proposed": "free text is supported, so reports with it on are in model and issue 125's risks are the stated `D-PROMPT-INJECTION` and `D-REPORTS-PUBLIC`; without the queue is for development only; the localhost origin is harmless because nothing relies on CORS, and dropping it is a candidate issue."
+    },
+    {
+      "claim": "Q4: Does the Worker reach only Pointsman, the broker, `api.github.com` and Turnstile, spawn nothing, and write only the KV keys, counters and caches listed?",
+      "field": "environment",
+      "proposed": "yes, a deliberate property of the code as it is, not a promise for later."
+    },
+    {
+      "claim": "Q5: The repository has no `SECURITY.md`; the organisation's default policy applies and private vulnerability reporting is on. Should a `SECURITY.md` that links this model be added once this wave is answered, as in the engine?",
+      "field": "downstream_responsibilities",
+      "proposed": "yes, with the same text as the engine's, pointing here."
+    },
+    {
+      "claim": "Q6: Bind this model to this repository's commit, cite the engine model as a sibling for the bridge (triaged there by its own binding rule, even though `engine.json` pins an older release), and revise only at the §1.16 triggers, not on every `engine.json` move?",
+      "field": "§1.1",
+      "proposed": "yes."
+    },
+    {
+      "claim": "Q7: When free text is on, a steered answer can put a visitor's text on the residents' map. Is that the accepted, stated limit of issue 125, or should free-text reports never reach the residents' map?",
+      "field": "properties_not_provided",
+      "proposed": "accepted while free text is off; issue 125 decides before it is switched on."
+    },
+    {
+      "claim": "Q8: Is the daily ceiling (300 reports, each at most two model calls) a correctness-only cost limit rather than a security property?",
+      "field": "properties_provided",
+      "proposed": "correctness-only: going over it costs money and the demo's quota, not data."
+    },
+    {
+      "claim": "Q9: The Worker reads the whole body before its field checks and sets no body limit of its own. State that as a disclaimer, with the platform's limit as the bound?",
+      "field": "entry_points",
+      "proposed": "yes."
+    },
+    {
+      "claim": "Q10: CORS is not access control: a request without an `Origin` header is answered, because the API holds nothing private. Confirm.",
+      "field": "entry_points",
+      "proposed": "yes."
+    },
+    {
+      "claim": "Q11: Is the model backend reached only through Pointsman, so that the model's confidentiality and its time and cost bounds are the engine's (`P-MODEL-CALL-BOUNDED`)?",
+      "field": "§1.9",
+      "proposed": "yes."
+    },
+    {
+      "claim": "Q12: The webhook does not remember delivery ids, and its writes to Pointsman, the broker, KV and GitHub are not atomic. Accept both as correctness-only limits?",
+      "field": "properties_not_provided",
+      "proposed": "yes: a resolved review answers 409, so a replay changes nothing that matters."
+    },
+    {
+      "claim": "Q13: Is the `demo` label a sufficient marker, given that anyone with triage access (the `employees` and `security` teams) can set it on any issue?",
+      "field": "properties_provided",
+      "proposed": "yes: a labelled issue without the demo's KV record gets \"no longer in the demo\" and changes nothing."
+    },
+    {
+      "claim": "Q14: Do only this Worker and the operator hold the broker tenant key today?",
+      "field": "adversaries",
+      "proposed": "yes."
+    },
+    {
+      "claim": "Q15: Is \"prepared reports only\" the permanent rule for GitHub issues, so that the engine's demo document line \"or after a person approves free text\" is out of date?",
+      "field": "properties_provided",
+      "proposed": "yes; the document line is a candidate issue in the engine repository."
+    },
+    {
+      "claim": "Q16: Is the Pointsman token scoped to the three profiles the README lists, so that the Worker can do nothing beyond deciding, reviewing, reading stats and graphs, and closing reviews for them?",
+      "field": "§1.9",
+      "proposed": "yes."
+    },
+    {
+      "claim": "Q17: Are settings outside the repository (the `main` ruleset with one approval and bypass for admins and the operations team, no required checks, Workers Builds deploying `main` with previews off) operator configuration, with whoever can merge or deploy already trusted?",
+      "field": "out_of_scope",
+      "proposed": "yes; a required `CI` check is a candidate issue."
+    },
+    {
+      "claim": "Q18: Does a pull-request author whose code runs in `CI` add nothing they could not do anyway, so that reports about the check job route to `OUT-OF-MODEL: adversary-not-in-scope`?",
+      "field": "adversaries",
+      "proposed": "yes: the job has no secrets and a read-only token."
+    },
+    {
+      "claim": "Q19: A dependency that fails its own contract is `OUT-OF-MODEL: dependency-contract`, and the fix here is the version bump; confirm.",
+      "field": "§1.9",
+      "proposed": "yes."
+    },
+    {
+      "claim": "Q20: Is the hourly deletion a correctness-only property, with the copies of `D-DELETION-EXCEPTIONS` and the closed issues stated?",
+      "field": "properties_provided",
+      "proposed": "yes."
+    },
+    {
+      "claim": "Q21: Does the code log only ids, numbers and status codes, never report text, while the platform keeps request metadata for its retention?",
+      "field": "environment",
+      "proposed": "yes."
+    },
+    {
+      "claim": "Q22: Triage policy `strict`; may the model be used for triage before it is accepted, with escalation the normal outcome?",
+      "field": "§1.1",
+      "proposed": "yes."
+    }
+  ]
+}
