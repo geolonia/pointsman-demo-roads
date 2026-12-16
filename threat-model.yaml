@@ -1,0 +1,1846 @@
+# threat-model.yaml — derived index; the prose threat model (threat-model.md) is canonical.
+# Generated from the prose tables; regenerate whenever the prose changes.
+schema: threat-model-sidecar/v2
+project: pointsman-demo-roads
+prose_version: threat-model.md@sha256:21fe6b4ac6bf8505f55dd5a738b12f99a16262cbb20ea49ae83f8bbe307a0e6e
+model_status: accepted
+triage_policy: strict
+confidence:
+  documented: 165
+  maintainer: 45
+  inferred: 0
+  assumption: 0
+generation:
+  model: Claude Opus 5.5 (claude-opus-5-5)
+  effort: low
+  plugins:
+  - threat-model
+  - geolonia-skills:threat-model-geolonia
+components:
+- name: demo-api
+  scope: in
+  reachability_precondition: reachable from an HTTP request to /api/*
+  provenance:
+    kind: documented
+    source: README section API for the page
+- name: demo-bridge-host
+  scope: in
+  reachability_precondition: reachable from any request to /notify or /reviews for the secret check itself; after it, from
+    a notification that carries the secret or from report text in the broker
+  provenance:
+    kind: documented
+    source: README section How it works
+- name: demo-github
+  scope: in
+  reachability_precondition: reachable from any request to /github/webhook for the signature check itself; after it, from
+    a comment on a public issue of this repository
+  provenance:
+    kind: documented
+    source: README How it works item 6
+- name: demo-cleanup
+  scope: in
+  reachability_precondition: reachable from data the hourly run reads from the broker and Pointsman
+  provenance:
+    kind: documented
+    source: README How it works item 8
+- name: demo-page
+  scope: in
+  reachability_precondition: 'reachable from data the Worker serves: report text, answers, the graph SVG'
+  provenance:
+    kind: documented
+    source: README section The page
+- name: demo-build
+  scope: in
+  reachability_precondition: reachable from a pull request or from the engine.json pin
+  provenance:
+    kind: documented
+    source: README sections Deployment and Examples check
+- name: engine-checkout
+  scope: out
+  reason: 'out of scope, per §1.3: out (§1.3, sibling model)'
+  provenance:
+    kind: documented
+    source: scripts/fetch-engine.mjs header comment
+- name: operator-scripts
+  scope: out
+  reason: 'out of scope, per §1.3: out (§1.3)'
+  provenance:
+    kind: documented
+    source: README section Setup
+- name: tests
+  scope: out
+  reason: 'out of scope, per §1.3: out (§1.3)'
+  provenance:
+    kind: documented
+    source: README section Development
+host_side_effects:
+- effect: outbound-network
+  stance: present
+  components:
+  - demo-api
+  - demo-bridge-host
+  - demo-github
+  - demo-cleanup
+  conditions: only to POINTSMAN_URL, BROKER_URL, api.github.com and challenges.cloudflare.com
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- effect: child-processes
+  stance: absent
+  components:
+  - demo-api
+  - demo-bridge-host
+  - demo-github
+  - demo-cleanup
+  conditions: the Worker runtime has none
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- effect: storage-writes
+  stance: present
+  components:
+  - demo-api
+  - demo-bridge-host
+  - demo-github
+  - demo-cleanup
+  conditions: KV DEMO keys report:, issue:, decision-issue:, decision-pending:, issue-limited:, review-close:, each with a
+    time to live; Durable Object counters; the Cache API for read routes on the custom domain only (on workers.dev it stores
+    nothing)
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- effect: visitor-address-kept
+  stance: present
+  components:
+  - demo-api
+  conditions: the IPv4 address or IPv6 /64 is a key in the visitors counter, deleted by its alarm after two days
+  provenance:
+    kind: documented
+    source: 'README section Limits: the visitor''s address is kept only there'
+- effect: logging
+  stance: present
+  components:
+  - demo-api
+  - demo-bridge-host
+  - demo-github
+  - demo-cleanup
+  conditions: console.error and console.warn with entity ids, decision ids, issue numbers, status codes, request paths and
+    the engine's error messages; broker errors carry the status only; no report text is logged by the demo's code; platform
+    observability is on
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- effect: github-writes
+  stance: present
+  components:
+  - demo-bridge-host
+  - demo-github
+  - demo-cleanup
+  conditions: issues, comments, labels and closing, through the GitHub App, on this repository only
+  provenance:
+    kind: documented
+    source: src/github.ts header comment
+- effect: browser-requests
+  stance: present
+  components:
+  - demo-page
+  conditions: the page loads MapLibre and PMTiles from unpkg with integrity hashes, fonts from Google, tiles and shelter data
+    from GSI
+  provenance:
+    kind: documented
+    source: site/_headers comment
+entry_points:
+- id: POST /api/reports
+  component: demo-api
+  parameters:
+  - name: prepared and lang
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-FREE-TEXT-GATED
+    provenance:
+      kind: documented
+      source: src/reports.ts function parseReport
+  - name: free-text roadName, status, description, location
+    attacker_controllable: true
+    control_kinds:
+    - data
+    - size
+    obligation_id: treat-report-text-untrusted
+    caller_must_enforce: readers of the report text treat it as untrusted; the operator keeps free text off in production,
+      where it is development only until issue 125 is decided
+    provenance:
+      kind: documented
+      source: issue 125 and README section Limits
+  - name: turnstile token
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-FREE-TEXT-GATED
+    provenance:
+      kind: documented
+      source: README section Limits
+- id: POST /api/reports, POST /api/reports/{id}/resolve
+  component: demo-api
+  parameters:
+  - name: cf-connecting-ip, set by the platform
+    attacker_controllable: true
+    control_kinds:
+    - rate
+    caller_must_enforce: none — P-PER-VISITOR-RATE
+    provenance:
+      kind: documented
+      source: README section Limits
+  - name: body size
+    attacker_controllable: true
+    control_kinds:
+    - size
+    obligation_id: platform-body-limit
+    caller_must_enforce: the platform's request size limit bounds the body
+    provenance:
+      kind: maintainer
+      date: 2026-12
+- id: POST /api/reports/{id}/resolve
+  component: demo-api
+  parameters:
+  - name: '{id} in the path'
+    attacker_controllable: true
+    control_kinds:
+    - resource-name
+    caller_must_enforce: none — P-READ-ROUTES-FIXED
+    provenance:
+      kind: documented
+      source: README section API for the page
+  - name: action, key
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-VISITOR-DECIDES-OWN-PREPARED
+    provenance:
+      kind: documented
+      source: README section API for the page
+- id: GET /api/reports, GET /api/reports/{id}, GET /api/decisions, GET /api/stats, GET /api/config
+  component: demo-api
+  parameters:
+  - name: the path and the report id
+    attacker_controllable: true
+    control_kinds:
+    - resource-name
+    obligation_id: no-personal-data
+    caller_must_enforce: 'visitors write no personal data: every report is public'
+    provenance:
+      kind: documented
+      source: 'README section Limits: do not write personal data'
+- id: GET /api/graph
+  component: demo-api
+  parameters:
+  - name: format, lang
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-READ-ROUTES-FIXED
+    provenance:
+      kind: documented
+      source: README section API for the page
+- id: every /api/* route and OPTIONS
+  component: demo-api
+  parameters:
+  - name: Origin header
+    attacker_controllable: true
+    control_kinds:
+    - data
+    obligation_id: cors-not-access-control
+    caller_must_enforce: 'nothing relies on CORS: the API holds no per-user data'
+    provenance:
+      kind: maintainer
+      date: 2026-12
+- id: POST /notify, POST /reviews
+  component: demo-bridge-host
+  parameters:
+  - name: x-bridge-secret header
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-NOTIFY-SECRET-ROUTES
+    provenance:
+      kind: documented
+      source: README section Setup, the NOTIFY_SECRET row
+- id: POST /notify, queue messages
+  component: demo-bridge-host
+  parameters:
+  - name: the notified entity's attributes, read from the broker
+    attacker_controllable: true
+    control_kinds:
+    - data
+    obligation_id: treat-report-text-untrusted
+    caller_must_enforce: readers of the report text treat it as untrusted; the operator keeps free text off in production,
+      where it is development only until issue 125 is decided
+    provenance:
+      kind: documented
+      source: issue 125
+- id: queue pointsman-demo-bridge
+  component: demo-bridge-host
+  parameters:
+  - name: message body, written by the bridge
+    attacker_controllable: false
+    control_kinds:
+    - serialized-state
+    caller_must_enforce: none — P-NOTIFY-SECRET-ROUTES
+    provenance:
+      kind: documented
+      source: 'README: the Worker puts the id and type on a queue'
+- id: POST /github/webhook
+  component: demo-github
+  parameters:
+  - name: x-hub-signature-256
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-WEBHOOK-SIGNED
+    provenance:
+      kind: documented
+      source: src/github.ts function verifyWebhook comment
+  - name: the comment body
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-REVIEWERS-ONLY
+    provenance:
+      kind: documented
+      source: src/review.ts header comment
+  - name: author_association, labels, issue state, set by GitHub inside the signed payload
+    attacker_controllable: false
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-WEBHOOK-SIGNED
+    provenance:
+      kind: documented
+      source: 'src/index.ts webhook comment: only members can set the demo label'
+- id: cron 17 * * * *
+  component: demo-cleanup
+  parameters:
+  - name: entities, createdAt, Decision links and reviews read from the broker and Pointsman
+    attacker_controllable: true
+    control_kinds:
+    - data
+    caller_must_enforce: none — P-DELETE-AFTER-A-DAY
+    provenance:
+      kind: documented
+      source: README section Limits
+- id: the Workers Builds build
+  component: demo-build
+  parameters:
+  - name: engine.json repository and ref
+    attacker_controllable: false
+    control_kinds:
+    - resource-name
+    caller_must_enforce: none — P-ENGINE-PIN-FIXED
+    provenance:
+      kind: documented
+      source: scripts/fetch-engine.mjs header comment
+  - name: DEMO_KV_ID and the Worker's secrets
+    attacker_controllable: false
+    control_kinds:
+    - data
+    obligation_id: operator-build-settings
+    caller_must_enforce: the operator keeps the build settings and the Worker's secrets as the README lists them
+    provenance:
+      kind: documented
+      source: README sections Setup and Deployment
+- id: workflow CI on pull_request
+  component: demo-build
+  parameters:
+  - name: the pull request's files
+    attacker_controllable: true
+    control_kinds:
+    - callback-code
+    caller_must_enforce: none — P-CI-NO-SECRETS-ON-PR
+    provenance:
+      kind: documented
+      source: .github/workflows/ci.yml permissions
+contract_dimensions:
+- component: demo-api
+  dimension: numeric-domain
+  status: claimed
+  conditions: field lengths, positions and the demo area are checked before anything is stored
+  property_id: P-FREE-TEXT-GATED
+  provenance:
+    kind: documented
+    source: src/reports.ts function parseReport
+- component: demo-api
+  dimension: failure-atomicity
+  status: claimed
+  conditions: a report the broker refused gives its daily slot back; the KV record is written before the entity
+  property_id: P-DAILY-REPORT-CEILING
+  provenance:
+    kind: documented
+    source: 'src/index.ts comment: not accepted, so not counted'
+- component: demo-api
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: only flat fields of the body are read; the JSON parser is the platform's
+  provenance:
+    kind: documented
+    source: src/reports.ts function parseReport
+- component: demo-api
+  dimension: callback-execution
+  status: not-applicable
+  conditions: the API takes no code from callers
+  provenance:
+    kind: documented
+    source: README section API for the page
+- component: demo-api
+  dimension: serialization-reconstruction
+  status: not-applicable
+  conditions: KV records and entities are read back as plain JSON values; no classes are rebuilt
+  provenance:
+    kind: documented
+    source: src/index.ts interface ReportRecord comment
+- component: demo-api
+  dimension: reference-lifecycle
+  status: not-applicable
+  conditions: no references outlive a request; ids name broker entities
+  provenance:
+    kind: documented
+    source: src/index.ts interface ReportRecord comment
+- component: demo-api
+  dimension: concurrency-reentrancy
+  status: claimed
+  conditions: the daily counters hold under parallel requests
+  property_id: P-DAILY-REPORT-CEILING
+  provenance:
+    kind: documented
+    source: src/limits.ts header comment
+- component: demo-api
+  dimension: resource-complexity
+  status: disclaimed
+  conditions: no body size limit of the Worker's own
+  property_id: D-BODY-SIZE
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: demo-api
+  dimension: x-prompt-injection
+  status: disclaimed
+  conditions: in production a visitor's report reaches the model only as a prepared text, and a tenant writer's text reaches
+    it too; free text is development only
+  property_id: D-PROMPT-INJECTION
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: demo-api
+  dimension: x-published-text
+  status: disclaimed
+  conditions: every report is public on the API and the page; in production a visitor's report carries the repository's own
+    text, and a tenant writer's report any text, which can also reach a public issue (D-BROKER-TENANT-WRITERS)
+  property_id: D-REPORTS-PUBLIC
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: demo-api
+  dimension: x-cost-exposure
+  status: claimed
+  conditions: at most DAILY_LIMIT new reports a day reach Pointsman; reruns, retries and the uncached read routes on workers.dev
+    are outside the count (D-RATE-LIMIT-PRECISION)
+  property_id: P-DAILY-REPORT-CEILING
+  provenance:
+    kind: documented
+    source: README section Limits
+- component: demo-bridge-host
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: no arithmetic on input; retry delays come from the engine
+  provenance:
+    kind: documented
+    source: src/index.ts queue comment
+- component: demo-bridge-host
+  dimension: failure-atomicity
+  status: disclaimed
+  conditions: the issue and the Alert after a decision are not tried again
+  property_id: D-ISSUE-ALERT-BEST-EFFORT
+  provenance:
+    kind: documented
+    source: 'README section How it works: not tried again'
+- component: demo-bridge-host
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: the demo's code reads fixed attribute paths of an entity
+  provenance:
+    kind: documented
+    source: src/index.ts function demoReportOf comment
+- component: demo-bridge-host
+  dimension: callback-execution
+  status: not-applicable
+  conditions: collaborators are HTTP services, covered in §1.9
+  provenance:
+    kind: documented
+    source: README section How it works
+- component: demo-bridge-host
+  dimension: serialization-reconstruction
+  status: not-applicable
+  conditions: a queue message holds only the entity's id and type
+  provenance:
+    kind: documented
+    source: 'README: the Worker puts the id and type on a queue'
+- component: demo-bridge-host
+  dimension: reference-lifecycle
+  status: not-applicable
+  conditions: no references outlive a message
+  provenance:
+    kind: documented
+    source: 'README: the queue handler reads the entity from the broker'
+- component: demo-bridge-host
+  dimension: concurrency-reentrancy
+  status: claimed
+  conditions: a retried notification does not open a second issue
+  property_id: P-ISSUE-FOR-PREPARED
+  provenance:
+    kind: documented
+    source: 'src/index.ts comment: must not open a second issue'
+- component: demo-bridge-host
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: 'the work per message is fixed: at most three tries of two broker reads each for an issue or an Alert'
+  provenance:
+    kind: documented
+    source: src/index.ts function openIssue comment
+- component: demo-bridge-host
+  dimension: x-prompt-injection
+  status: disclaimed
+  conditions: the report text reaches the model through the bridge, and the Alert description; in production it is a prepared
+    text or a tenant writer's
+  property_id: D-PROMPT-INJECTION
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: demo-github
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: issue numbers come from the signed payload
+  provenance:
+    kind: documented
+    source: src/github.ts function verifyWebhook comment
+- component: demo-github
+  dimension: failure-atomicity
+  status: disclaimed
+  conditions: no atomicity across the writes to Pointsman, the broker, KV and GitHub
+  property_id: D-WEBHOOK-DELIVERY
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: demo-github
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: commands are read line by line from the comment
+  provenance:
+    kind: documented
+    source: src/review.ts function parseCommand
+- component: demo-github
+  dimension: callback-execution
+  status: not-applicable
+  conditions: no code from comments runs
+  provenance:
+    kind: documented
+    source: src/review.ts function parseCommand
+- component: demo-github
+  dimension: serialization-reconstruction
+  status: not-applicable
+  conditions: the issue record in KV is plain JSON written by this Worker
+  provenance:
+    kind: documented
+    source: src/index.ts interface IssueRecord
+- component: demo-github
+  dimension: reference-lifecycle
+  status: not-applicable
+  conditions: the KV issue record expires after two days
+  provenance:
+    kind: documented
+    source: src/index.ts constant KV_TTL
+- component: demo-github
+  dimension: concurrency-reentrancy
+  status: disclaimed
+  conditions: a redelivered webhook runs the command again
+  property_id: D-WEBHOOK-DELIVERY
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- component: demo-github
+  dimension: resource-complexity
+  status: claimed
+  conditions: a person who may not review gets one answer per issue and day
+  property_id: P-ISSUE-CEILING
+  provenance:
+    kind: documented
+    source: README section Limits
+- component: demo-github
+  dimension: x-published-text
+  status: claimed
+  conditions: issues for visitors' reports carry only the repository's prepared texts and the model's answers; a tenant writer
+    can mark any text as prepared and so put it into an issue (D-BROKER-TENANT-WRITERS)
+  property_id: P-NO-VISITOR-TEXT-TO-GITHUB
+  provenance:
+    kind: documented
+    source: README How it works item 3
+- component: demo-github
+  dimension: x-cost-exposure
+  status: claimed
+  conditions: at most DAILY_ISSUE_LIMIT issues a day
+  property_id: P-ISSUE-CEILING
+  provenance:
+    kind: documented
+    source: README section Limits
+- component: demo-cleanup
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: time comparisons only
+  provenance:
+    kind: documented
+    source: src/index.ts constant KEEP_MS
+- component: demo-cleanup
+  dimension: failure-atomicity
+  status: claimed
+  conditions: a failure is logged and tried again the next hour; the run goes on; a failed Task delete is not tried again
+    (D-DELETION-EXCEPTIONS)
+  property_id: P-DELETE-AFTER-A-DAY
+  provenance:
+    kind: documented
+    source: README section Limits
+- component: demo-cleanup
+  dimension: recursive-cyclic-topology
+  status: claimed
+  conditions: the walk along replaced Decision entities stops after 50
+  property_id: P-DELETE-AFTER-A-DAY
+  provenance:
+    kind: documented
+    source: src/index.ts function cleanup comment
+- component: demo-cleanup
+  dimension: callback-execution
+  status: not-applicable
+  conditions: no caller code
+  provenance:
+    kind: documented
+    source: README section Limits
+- component: demo-cleanup
+  dimension: serialization-reconstruction
+  status: not-applicable
+  conditions: plain JSON from the broker and Pointsman
+  provenance:
+    kind: documented
+    source: src/broker.ts class Broker
+- component: demo-cleanup
+  dimension: reference-lifecycle
+  status: claimed
+  conditions: the next link is read before an entity is deleted, so a failed delete leaves the rest reachable
+  property_id: P-DELETE-AFTER-A-DAY
+  provenance:
+    kind: documented
+    source: 'src/index.ts comment: read the next link before deleting'
+- component: demo-cleanup
+  dimension: concurrency-reentrancy
+  status: claimed
+  conditions: deletes treat 404 as done and closes treat 409 as done, so a repeated run does no harm
+  property_id: P-DELETE-AFTER-A-DAY
+  provenance:
+    kind: documented
+    source: src/broker.ts function delete comment
+- component: demo-cleanup
+  dimension: resource-complexity
+  status: claimed
+  conditions: at most 5000 reports and 10 pages of reviews per profile in a run
+  property_id: P-DELETE-AFTER-A-DAY
+  provenance:
+    kind: documented
+    source: src/broker.ts function listRoadRestrictions comment
+- component: demo-page
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: numbers are shown as text
+  provenance:
+    kind: documented
+    source: site/safe.js header comment
+- component: demo-page
+  dimension: failure-atomicity
+  status: not-applicable
+  conditions: rendering only
+  provenance:
+    kind: documented
+    source: site/safe.js header comment
+- component: demo-page
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: the page walks the API's fixed shapes
+  provenance:
+    kind: documented
+    source: site/safe.js header comment
+- component: demo-page
+  dimension: callback-execution
+  status: not-applicable
+  conditions: 'no data becomes code: text is put as text'
+  provenance:
+    kind: documented
+    source: site/safe.js header comment
+- component: demo-page
+  dimension: serialization-reconstruction
+  status: claimed
+  conditions: the graph SVG is parsed and reduced to an allow-list of elements and attributes
+  property_id: P-PAGE-TEXT-ONLY
+  provenance:
+    kind: documented
+    source: site/safe.js comment on cleanSvg
+- component: demo-page
+  dimension: reference-lifecycle
+  status: not-applicable
+  conditions: no references kept between page loads
+  provenance:
+    kind: documented
+    source: site/safe.js header comment
+- component: demo-page
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: one page, one event loop
+  provenance:
+    kind: documented
+    source: site/safe.js header comment
+- component: demo-page
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: the page shows at most a day of reports, bounded by the daily limit
+  provenance:
+    kind: documented
+    source: README section Limits
+- component: demo-page
+  dimension: x-published-text
+  status: claimed
+  conditions: report text is shown as text only
+  property_id: P-PAGE-TEXT-ONLY
+  provenance:
+    kind: documented
+    source: site/safe.js header comment
+- component: demo-build
+  dimension: numeric-domain
+  status: not-applicable
+  conditions: no numeric input
+  provenance:
+    kind: documented
+    source: scripts/fetch-engine.mjs header comment
+- component: demo-build
+  dimension: failure-atomicity
+  status: claimed
+  conditions: a failed fetch never leaves an engine/ a later run would trust
+  property_id: P-ENGINE-PIN-FIXED
+  provenance:
+    kind: documented
+    source: 'scripts/fetch-engine.mjs comment: moved into place only when complete'
+- component: demo-build
+  dimension: recursive-cyclic-topology
+  status: not-applicable
+  conditions: no recursive input
+  provenance:
+    kind: documented
+    source: scripts/fetch-engine.mjs header comment
+- component: demo-build
+  dimension: callback-execution
+  status: disclaimed
+  conditions: the build runs the engine commit and the npm packages of the lockfile as published
+  property_id: D-BUILD-DEPENDENCIES
+  provenance:
+    kind: documented
+    source: .github/dependabot.yml comments
+- component: demo-build
+  dimension: serialization-reconstruction
+  status: not-applicable
+  conditions: engine.json and wrangler.jsonc are read as data
+  provenance:
+    kind: documented
+    source: scripts/deploy-config.mjs header comment
+- component: demo-build
+  dimension: reference-lifecycle
+  status: not-applicable
+  conditions: none
+  provenance:
+    kind: documented
+    source: scripts/deploy-config.mjs header comment
+- component: demo-build
+  dimension: concurrency-reentrancy
+  status: not-applicable
+  conditions: a newer push cancels a pull request's CI run; deploys are the platform's
+  provenance:
+    kind: documented
+    source: .github/workflows/ci.yml concurrency comment
+- component: demo-build
+  dimension: resource-complexity
+  status: not-applicable
+  conditions: job timeouts of 10 and 15 minutes
+  provenance:
+    kind: documented
+    source: .github/workflows/ci.yml timeout-minutes
+outputs:
+- component: demo-api
+  channel: 'GET /api/* JSON: report text, location, answers, NGSI-LD data'
+  taint: same-as-input
+  taint_provenance:
+    kind: documented
+    source: 'issue 125: shown without moderation'
+  invariants: []
+  downstream_must_not_assume:
+  - id: must-not-assume-1
+    statement: that the text is moderated, true, or safe to put into HTML (D-REPORTS-PUBLIC)
+    provenance:
+      kind: documented
+      source: 'issue 125: shown without moderation'
+- component: demo-api
+  channel: 'GET /api/graph: SVG or DMN from Pointsman, passed through'
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: src/index.ts function secured comment
+  invariants:
+  - id: p-page-text-only-holds
+    statement: 'constrained: served with content-security-policy: default-src ''none''; the page cleans the SVG (P-PAGE-TEXT-ONLY)'
+    property_id: P-PAGE-TEXT-ONLY
+    provenance:
+      kind: documented
+      source: src/index.ts function secured comment
+  downstream_must_not_assume:
+  - id: must-not-assume-2
+    statement: that a copy outside the page is cleaned
+    provenance:
+      kind: documented
+      source: src/index.ts function secured comment
+- component: demo-bridge-host
+  channel: GitHub issues and comments
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: README How it works item 3
+  invariants:
+  - id: p-no-visitor-text-to-github-holds
+    statement: 'constrained: prepared texts, the model''s answer values, rule numbers, GitHub user names (P-NO-VISITOR-TEXT-TO-GITHUB);
+      a tenant writer can forge a prepared report''s text (D-BROKER-TENANT-WRITERS)'
+    property_id: P-NO-VISITOR-TEXT-TO-GITHUB
+    provenance:
+      kind: documented
+      source: README How it works item 3
+  downstream_must_not_assume:
+  - id: must-not-assume-3
+    statement: that a closed issue is deleted (D-GITHUB-ISSUES-KEPT)
+    provenance:
+      kind: documented
+      source: README How it works item 3
+- component: demo-github
+  channel: GitHub issues and comments
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: README How it works item 3
+  invariants:
+  - id: p-no-visitor-text-to-github-holds
+    statement: 'constrained: prepared texts, the model''s answer values, rule numbers, GitHub user names (P-NO-VISITOR-TEXT-TO-GITHUB);
+      a tenant writer can forge a prepared report''s text (D-BROKER-TENANT-WRITERS)'
+    property_id: P-NO-VISITOR-TEXT-TO-GITHUB
+    provenance:
+      kind: documented
+      source: README How it works item 3
+  downstream_must_not_assume:
+  - id: must-not-assume-3
+    statement: that a closed issue is deleted (D-GITHUB-ISSUES-KEPT)
+    provenance:
+      kind: documented
+      source: README How it works item 3
+- component: demo-api
+  channel: 'broker entities: RoadRestriction, Alert, Decision corrections and reviewedBy'
+  taint: same-as-input
+  taint_provenance:
+    kind: documented
+    source: src/index.ts function createAlert comment
+  invariants: []
+  downstream_must_not_assume:
+  - id: must-not-assume-4
+    statement: that an Alert or a report text is safe for a reader app's HTML
+    provenance:
+      kind: documented
+      source: src/index.ts function createAlert comment
+- component: demo-bridge-host
+  channel: 'broker entities: RoadRestriction, Alert, Decision corrections and reviewedBy'
+  taint: same-as-input
+  taint_provenance:
+    kind: documented
+    source: src/index.ts function createAlert comment
+  invariants: []
+  downstream_must_not_assume:
+  - id: must-not-assume-4
+    statement: that an Alert or a report text is safe for a reader app's HTML
+    provenance:
+      kind: documented
+      source: src/index.ts function createAlert comment
+- component: demo-github
+  channel: 'broker entities: RoadRestriction, Alert, Decision corrections and reviewedBy'
+  taint: same-as-input
+  taint_provenance:
+    kind: documented
+    source: src/index.ts function createAlert comment
+  invariants: []
+  downstream_must_not_assume:
+  - id: must-not-assume-4
+    statement: that an Alert or a report text is safe for a reader app's HTML
+    provenance:
+      kind: documented
+      source: src/index.ts function createAlert comment
+- component: demo-bridge-host
+  channel: requests to Pointsman
+  taint: same-as-input
+  taint_provenance:
+    kind: documented
+    source: 'issue 125: the text goes to the model'
+  invariants: []
+  downstream_must_not_assume:
+  - id: must-not-assume-5
+    statement: that a steered answer is impossible (D-PROMPT-INJECTION)
+    provenance:
+      kind: documented
+      source: 'issue 125: the text goes to the model'
+- component: demo-github
+  channel: requests to Pointsman
+  taint: same-as-input
+  taint_provenance:
+    kind: documented
+    source: 'issue 125: the text goes to the model'
+  invariants: []
+  downstream_must_not_assume:
+  - id: must-not-assume-5
+    statement: that a steered answer is impossible (D-PROMPT-INJECTION)
+    provenance:
+      kind: documented
+      source: 'issue 125: the text goes to the model'
+- component: demo-cleanup
+  channel: requests to Pointsman
+  taint: same-as-input
+  taint_provenance:
+    kind: documented
+    source: 'issue 125: the text goes to the model'
+  invariants: []
+  downstream_must_not_assume:
+  - id: must-not-assume-5
+    statement: that a steered answer is impossible (D-PROMPT-INJECTION)
+    provenance:
+      kind: documented
+      source: 'issue 125: the text goes to the model'
+- component: demo-api
+  channel: logs and error answers
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: src/broker.ts class BrokerError comment
+  invariants:
+  - id: p-errors-no-report-text-holds
+    statement: 'constrained: ids, numbers, status codes, request paths and the engine''s error messages; error answers carry
+      no report text (P-ERRORS-NO-REPORT-TEXT)'
+    property_id: P-ERRORS-NO-REPORT-TEXT
+    provenance:
+      kind: documented
+      source: src/broker.ts class BrokerError comment
+  downstream_must_not_assume:
+  - id: must-not-assume-6
+    statement: that the platform's request logs hold no addresses (D-DELETION-EXCEPTIONS)
+    provenance:
+      kind: documented
+      source: src/broker.ts class BrokerError comment
+- component: demo-bridge-host
+  channel: logs and error answers
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: src/broker.ts class BrokerError comment
+  invariants:
+  - id: p-errors-no-report-text-holds
+    statement: 'constrained: ids, numbers, status codes, request paths and the engine''s error messages; error answers carry
+      no report text (P-ERRORS-NO-REPORT-TEXT)'
+    property_id: P-ERRORS-NO-REPORT-TEXT
+    provenance:
+      kind: documented
+      source: src/broker.ts class BrokerError comment
+  downstream_must_not_assume:
+  - id: must-not-assume-6
+    statement: that the platform's request logs hold no addresses (D-DELETION-EXCEPTIONS)
+    provenance:
+      kind: documented
+      source: src/broker.ts class BrokerError comment
+- component: demo-github
+  channel: logs and error answers
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: src/broker.ts class BrokerError comment
+  invariants:
+  - id: p-errors-no-report-text-holds
+    statement: 'constrained: ids, numbers, status codes, request paths and the engine''s error messages; error answers carry
+      no report text (P-ERRORS-NO-REPORT-TEXT)'
+    property_id: P-ERRORS-NO-REPORT-TEXT
+    provenance:
+      kind: documented
+      source: src/broker.ts class BrokerError comment
+  downstream_must_not_assume:
+  - id: must-not-assume-6
+    statement: that the platform's request logs hold no addresses (D-DELETION-EXCEPTIONS)
+    provenance:
+      kind: documented
+      source: src/broker.ts class BrokerError comment
+- component: demo-cleanup
+  channel: logs and error answers
+  taint: constrained
+  taint_provenance:
+    kind: documented
+    source: src/broker.ts class BrokerError comment
+  invariants:
+  - id: p-errors-no-report-text-holds
+    statement: 'constrained: ids, numbers, status codes, request paths and the engine''s error messages; error answers carry
+      no report text (P-ERRORS-NO-REPORT-TEXT)'
+    property_id: P-ERRORS-NO-REPORT-TEXT
+    provenance:
+      kind: documented
+      source: src/broker.ts class BrokerError comment
+  downstream_must_not_assume:
+  - id: must-not-assume-6
+    statement: that the platform's request logs hold no addresses (D-DELETION-EXCEPTIONS)
+    provenance:
+      kind: documented
+      source: src/broker.ts class BrokerError comment
+adversaries:
+- name: anonymous-visitor
+  scope: in
+  capabilities:
+  - send-prepared-reports
+  - many-requests-from-the-addresses-they-control
+  - read-every-report-on-the-api
+  excluded_capabilities:
+  - holding-any-secret
+  - writing-to-the-broker-directly
+  - reviewing-on-github
+  - deciding-another-visitor-s-report
+  - sending-free-text-which-is-development-only
+  goals:
+  - put-a-report-on-the-public-map
+  - use-up-quotas-and-model-calls
+  - make-the-app-open-issues
+  - inject-script-into-other-visitors-pages
+  provenance:
+    kind: documented
+    source: README section Limits
+- name: visitor-with-a-report-key
+  scope: in
+  capabilities:
+  - decide-their-own-prepared-report-once-while-it-waits-for-a-person
+  excluded_capabilities:
+  - deciding-a-free-text-report-or-another-visitor-s-report
+  goals:
+  - publish-their-own-report-without-a-person
+  provenance:
+    kind: documented
+    source: README section API for the page
+- name: github-commenter
+  scope: in
+  capabilities:
+  - comment-on-any-public-issue
+  - open-issues
+  excluded_capabilities:
+  - organisation-membership
+  - setting-labels
+  - write-access
+  goals:
+  - resolve-a-report
+  - make-the-app-comment-in-a-loop
+  provenance:
+    kind: documented
+    source: src/review.ts header comment
+- name: pull-request-author
+  scope: in
+  capabilities:
+  - open-a-pull-request-whose-code-runs-in-the-ci-workflow
+  excluded_capabilities:
+  - the-repository-s-secrets
+  - a-write-token
+  - merging-without-an-approving-review
+  goals:
+  - get-code-deployed
+  - take-a-secret
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: reviewer-an-organisation-member-or-collaborator
+  scope: out
+  capabilities:
+  - publish-or-reject-demo-reports
+  - correct-answers
+  excluded_capabilities:
+  - the-worker-s-secrets
+  - deploying
+  goals: []
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: broker-tenant-writer
+  scope: out
+  capabilities:
+  - write-any-entity-of-the-tenant
+  excluded_capabilities: []
+  goals: []
+  provenance:
+    kind: documented
+    source: README How it works item 7
+- name: operator-cloudflare-account-repository-admin
+  scope: out
+  capabilities:
+  - everything
+  excluded_capabilities: []
+  goals: []
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: network-observer
+  scope: out
+  capabilities: []
+  excluded_capabilities: []
+  goals: []
+  provenance:
+    kind: documented
+    source: src/env.ts function checkEnv
+dependency_policy:
+  zero_runtime_dependencies: false
+  provenance:
+    kind: documented
+    source: README section Development
+dependencies:
+- name: the-engine-at-the-engine-json-commit-its-bridge-packages-fiw
+  relied_on_for: checking x-bridge-secret, deciding, writing results, retries
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: scripts/fetch-engine.mjs header comment
+- name: the-pointsman-deployment
+  relied_on_for: token scope of three profiles, reviews, stats, graph
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: workers-ai-reached-only-through-pointsman
+  relied_on_for: the model's answers, their time and cost bounds, confidentiality of the text
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: geonicdb-tenant-pointsman-demo
+  relied_on_for: storing entities, notifications with the secret, tenant access control
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: README section Setup, the BROKER_API_KEY row
+- name: github
+  relied_on_for: signed webhooks, author_association, the App's scoped token
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: src/github.ts header comment
+- name: cloudflare-workers-kv-durable-objects-rate-limiting-queues-c
+  relied_on_for: the runtime and the bindings
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: README section Deployment
+- name: cloudflare-turnstile-siteverify
+  relied_on_for: telling a person from a script
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: README section Limits
+- name: maplibre-gl-js-and-pmtiles-from-unpkg-with-integrity-hashes
+  relied_on_for: rendering the map without running tile data as code
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: 'README section The page: with integrity hashes'
+- name: jsonc-parser-build-and-the-lockfile-s-development-packages
+  relied_on_for: the deploy config and the checks
+  relied_on_properties: []
+  caller_obligations_acknowledged: []
+  adversary_capabilities_forwarded: []
+  outputs_consumed: []
+  covered_here: false
+  violation_disposition: 'OUT-OF-MODEL: dependency-contract'
+  provenance:
+    kind: documented
+    source: scripts/deploy-config.mjs header comment
+build_policy:
+  security_relevant_flags_present: true
+  provenance:
+    kind: documented
+    source: README section Deployment
+build_flags:
+- name: TURNSTILE_SECRET and TURNSTILE_SITE_KEY (free text)
+  default: 'unset: prepared reports only'
+  security_relevant: true
+  maintainer_stance: dev-only
+  affects_properties:
+  - property_id: P-FREE-TEXT-GATED
+    effect: preserves
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: BRIDGE_QUEUE binding
+  default: set in wrangler.jsonc
+  security_relevant: true
+  maintainer_stance: dev-only
+  affects_properties:
+  - property_id: P-NOTIFY-SECRET-ROUTES
+    effect: preserves
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: ALLOWED_ORIGINS
+  default: the two addresses of the page and http://localhost:8787
+  security_relevant: false
+  maintainer_stance: supported
+  affects_properties: []
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- name: DAILY_LIMIT, DAILY_ISSUE_LIMIT
+  default: 300 and 20
+  security_relevant: true
+  maintainer_stance: supported
+  affects_properties:
+  - property_id: P-DAILY-REPORT-CEILING
+    effect: narrows
+  - property_id: P-ISSUE-CEILING
+    effect: narrows
+  provenance:
+    kind: documented
+    source: src/env.ts function checkEnv
+- name: workers_dev
+  default: 'on'
+  security_relevant: false
+  maintainer_stance: supported
+  affects_properties: []
+  provenance:
+    kind: documented
+    source: wrangler.jsonc comment on routes
+- name: Workers Builds preview builds
+  default: off, outside the repository
+  security_relevant: true
+  maintainer_stance: unsupported
+  affects_properties:
+  - property_id: P-CI-NO-SECRETS-ON-PR
+    effect: voids
+  provenance:
+    kind: documented
+    source: 'README section Deployment: previews would run pull request code'
+- name: engine/ as a link to a local checkout
+  default: none
+  security_relevant: true
+  maintainer_stance: dev-only
+  affects_properties:
+  - property_id: P-ENGINE-PIN-FIXED
+    effect: voids
+  provenance:
+    kind: documented
+    source: 'scripts/fetch-engine.mjs comment: a link is for development'
+properties_claimed:
+- id: P-NOTIFY-SECRET-ROUTES
+  kind: authentication
+  components:
+  - demo-bridge-host
+  tier: security-critical
+  conditions: '/notify and /reviews reach the bridge only through the engine''s handleRequest, which refuses a request whose
+    x-bridge-secret is not NOTIFY_SECRET (engine P-BRIDGE-NOTIFY-SECRET); the queue consumer handles only messages the bridge
+    queued, and the demo adds no other way into the bridge. Conditions: NOTIFY_SECRET is set, which checkEnv requires'
+  violation_symptoms:
+  - x-authentication-bypass
+  provenance:
+    kind: documented
+    source: README section Setup, the NOTIFY_SECRET row
+- id: P-WEBHOOK-SIGNED
+  kind: authentication
+  components:
+  - demo-github
+  tier: security-critical
+  conditions: the webhook acts only on a delivery whose X-Hub-Signature-256 is the HMAC-SHA256 of the raw body with GITHUB_WEBHOOK_SECRET,
+    compared in constant time; otherwise it answers 401 and does nothing
+  violation_symptoms:
+  - integrity-bypass
+  provenance:
+    kind: documented
+    source: src/github.ts function verifyWebhook comment
+- id: P-REVIEWERS-ONLY
+  kind: authentication
+  components:
+  - demo-github
+  tier: security-critical
+  conditions: a slash command is acted on only when the delivery is a new comment, not from a bot, on an open issue (not a
+    pull request) with the demo label, whose author's author_association is OWNER, MEMBER or COLLABORATOR, and only for an
+    issue whose KV record the demo wrote in the last two days (when it opened the issue, or at a reviewer's last correction,
+    which writes the record again). Anyone else gets at most one reply per issue and day
+  violation_symptoms:
+  - integrity-bypass
+  provenance:
+    kind: documented
+    source: 'README section Limits: slash commands are read only on open issues with the demo label; src/review.ts header
+      comment'
+- id: P-NO-VISITOR-TEXT-TO-GITHUB
+  kind: integrity
+  components:
+  - demo-bridge-host
+  - demo-github
+  - demo-api
+  tier: security-critical
+  conditions: only prepared reports open issues, so an issue's title and body hold only the repository's own texts from src/reports.ts,
+    the model's answer values and probabilities, and the rule; free text never goes to GitHub, and a visitor cannot publish
+    free text with the page's button
+  violation_symptoms:
+  - x-unreviewed-publication
+  provenance:
+    kind: documented
+    source: 'README How it works item 3: free text from visitors never goes to GitHub'
+- id: P-VISITOR-DECIDES-OWN-PREPARED
+  kind: authentication
+  components:
+  - demo-api
+  tier: security-critical
+  conditions: POST /api/reports/{id}/resolve resolves a report only with the key whose SHA-256 the Worker stored when the
+    report was sent, only for a prepared report, only once, and only while its first check waits for a person
+  violation_symptoms:
+  - integrity-bypass
+  provenance:
+    kind: documented
+    source: README section API for the page
+- id: P-FREE-TEXT-GATED
+  kind: integrity
+  components:
+  - demo-api
+  tier: security-critical
+  conditions: a report that is not a known prepared id is accepted only when TURNSTILE_SECRET is set and Turnstile's siteverify
+    confirms the token; its description is 5 to 300 characters, its road name at most 60, its location a Point or a LineString
+    of 2 to 20 positions inside the demo area
+  violation_symptoms:
+  - bad-data-accepted
+  provenance:
+    kind: documented
+    source: README section Limits
+- id: P-READ-ROUTES-FIXED
+  kind: integrity
+  components:
+  - demo-api
+  tier: security-critical
+  conditions: 'no part of a visitor''s request becomes a path to Pointsman or the broker: a report id in the path must match
+    urn:ngsi-ld:RoadRestriction:demo- and a UUID, and format and lang must be one of two values each. Decision ids that the
+    Worker reads back from the broker or KV and puts into Pointsman paths are data the bridge wrote and are not checked again,
+    except in the cleanup''s walk'
+  violation_symptoms:
+  - x-path-injection
+  provenance:
+    kind: documented
+    source: src/index.ts function api
+- id: P-PAGE-TEXT-ONLY
+  kind: output-sanitization
+  components:
+  - demo-page
+  - demo-api
+  tier: security-critical
+  conditions: the page puts data from the API into the document only as text (el() with text nodes) and puts the graph SVG
+    in only after reducing it to an allow-list of elements and attributes without outside resources; the page is served with
+    a Content-Security-Policy, and the Worker's own answers with default-src 'none'
+  violation_symptoms:
+  - x-script-injection
+  provenance:
+    kind: documented
+    source: site/safe.js header comment; README section Limits
+- id: P-ENGINE-PIN-FIXED
+  kind: integrity
+  components:
+  - demo-build
+  tier: security-critical
+  conditions: the build runs bridge code only from geolonia/pointsman at the 40-character commit in engine.json; another repository
+    or a short ref stops the build, and a partial fetch never stays as engine/
+  violation_symptoms:
+  - integrity-bypass
+  provenance:
+    kind: documented
+    source: 'scripts/fetch-engine.mjs header comment: the repository is fixed here'
+- id: P-CI-NO-SECRETS-ON-PR
+  kind: confidentiality
+  components:
+  - demo-build
+  tier: security-critical
+  conditions: 'the CI workflow, the only workflow of this repository a pull request triggers, runs with contents: read, keeps
+    no credentials in the checkout and uses no secrets; the examples check, which holds POINTSMAN_CHECK_TOKEN, runs only on
+    its schedule or by hand'
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: '.github/workflows/examples-check.yml header comment: no pull request trigger'
+- id: P-DAILY-REPORT-CEILING
+  kind: resource-bound
+  components:
+  - demo-api
+  - demo-bridge-host
+  tier: correctness-only
+  conditions: at most DAILY_LIMIT reports a UTC day are accepted, counted in a Durable Object that holds under parallel requests;
+    a report the broker refused gives its slot back, and when the counter cannot be reached, reports are refused. Each accepted
+    report makes its first check and at most two further checks; reruns after a person's answer and queue retries come on
+    top
+  violation_symptoms:
+  - x-cost-overrun
+  provenance:
+    kind: documented
+    source: README section Limits
+- id: P-PER-VISITOR-RATE
+  kind: resource-bound
+  components:
+  - demo-api
+  tier: correctness-only
+  conditions: about 10 report or resolve requests per address and minute; the platform's rate limit is counted per location
+    and is approximate
+  violation_symptoms:
+  - x-cost-overrun
+  provenance:
+    kind: documented
+    source: README section Limits
+- id: P-ISSUE-CEILING
+  kind: resource-bound
+  components:
+  - demo-bridge-host
+  - demo-github
+  tier: correctness-only
+  conditions: at most DAILY_ISSUE_LIMIT issues a UTC day, issues for at most 2 reports a visitor sends in a UTC day (counted
+    on the day the report is sent, so issues opened after midnight can still count to the day before) among the prepared reports
+    whose expected answer is not publish (one expected to publish that the model sends to a person takes no visitor slot,
+    only a slot of the day), and one reply per issue and day to a person who may not review
+  violation_symptoms:
+  - x-cost-overrun
+  provenance:
+    kind: documented
+    source: README section Limits
+- id: P-ISSUE-FOR-PREPARED
+  kind: correctness
+  components:
+  - demo-bridge-host
+  tier: correctness-only
+  conditions: a prepared report whose first check is review or urgent gets one issue, unless a limit stops it, a person already
+    decided it, or GitHub or the broker refuses; a retried notification does not open a second issue
+  violation_symptoms:
+  - wrong-output
+  provenance:
+    kind: documented
+    source: src/index.ts comment at line 278
+- id: P-DELETE-AFTER-A-DAY
+  kind: x-retention
+  components:
+  - demo-cleanup
+  tier: correctness-only
+  conditions: 'every hour, reports older than a day are deleted with their Decision, Task and Alert entities, their issues
+    are closed, and their pending reviews in Pointsman are closed; what fails is logged and tried again the next hour while
+    the rest goes on, except a Task whose delete fails: the report is deleted anyway, and the Task is not found again; and
+    an issue whose closing keeps failing is tried again only until its KV record expires, two days after the record was last
+    written (when the issue was opened, or at a reviewer''s last correction). Walks along replaced Decision entities stop
+    after 50; a run reads at most 5000 reports and 10 pages of reviews per profile'
+  violation_symptoms:
+  - x-data-retained
+  provenance:
+    kind: documented
+    source: 'README section Limits: everything is deleted after a day'
+- id: P-ERRORS-NO-REPORT-TEXT
+  kind: confidentiality
+  components:
+  - demo-api
+  - demo-bridge-host
+  - demo-github
+  - demo-cleanup
+  tier: correctness-only
+  conditions: broker errors carry only the status, because bodies may echo report text; the Worker's error answers are fixed
+    strings or a status code, and the one echo, "Not understood", quotes a reviewer's own comment line back to the issue
+  violation_symptoms:
+  - info-leak
+  provenance:
+    kind: documented
+    source: src/broker.ts class BrokerError comment
+properties_disclaimed:
+- id: D-PROMPT-INJECTION
+  components:
+  - demo-api
+  - demo-bridge-host
+  conditions: 'resistance to report text that steers the model''s answers, for the texts that reach the model in the supported
+    configuration: the repository''s prepared texts and whatever a tenant writer stores. Boundary: demo-api, demo-bridge-host;
+    visitors cannot write report text in production, because free text is development only (§1.6); the decision side is the
+    engine''s D-PROMPT-INJECTION; a tenant writer is D-BROKER-TENANT-WRITERS. Basis: stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-REPORTS-PUBLIC
+  components:
+  - demo-api
+  - demo-page
+  conditions: 'secrecy of reports: every report, its location, answers and NGSI-LD data are public on /api/* and on the page.
+    Boundary: demo-api, demo-page; in production a visitor''s report carries one of the repository''s prepared texts, so moderation
+    of visitors'' text does not arise, while a tenant writer can store any text (D-BROKER-TENANT-WRITERS); with free text
+    on (development only) it would be shown unmoderated. Basis: stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: documented
+    source: 'README section Limits: do not write personal data'
+- id: D-CORS-NOT-ACCESS-CONTROL
+  components:
+  - demo-api
+  conditions: 'access control by origin: CORS answers only browsers of the listed origins, and a request without an Origin
+    header is answered. Boundary: demo-api; every /api/* route. Basis: code'
+  tier: correctness-only
+  false_friend: true
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-BODY-SIZE
+  components:
+  - demo-api
+  conditions: 'a request body limit of the Worker''s own; the body is read whole before the field checks. Boundary: demo-api;
+    the platform''s limit applies. Basis: absence'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-RATE-LIMIT-PRECISION
+  components:
+  - demo-api
+  - demo-bridge-host
+  - demo-github
+  conditions: 'per-person limits: limits are per address or IPv6 /64, so someone with many addresses can use up the day''s
+    reports and issues and keep others out until the UTC day ends; the read routes that call Pointsman (/api/stats, /api/graph,
+    /api/decisions) have no limit of their own and are not cached on workers.dev. Boundary: demo-api, demo-bridge-host, demo-github;
+    the daily totals still hold. Basis: stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: documented
+    source: 'README section Limits: someone with many addresses can still use up the day''s issues'
+- id: D-REVIEW-WRITE-ACCESS
+  components:
+  - demo-github
+  conditions: 'that only people with write access may review: GitHub reports MEMBER for every organisation member and COLLABORATOR
+    for any invited collaborator. Boundary: demo-github; narrowing it is issue 169. Basis: code'
+  tier: security-critical
+  false_friend: true
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-WEBHOOK-DELIVERY
+  components:
+  - demo-github
+  conditions: 'replay detection for webhook deliveries, and atomicity across the writes to Pointsman, the broker, KV and GitHub.
+    Boundary: demo-github; a second delivery of the same signed payload runs the command again, and Pointsman answers 409
+    for a resolved review. Basis: code'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: D-ISSUE-ALERT-BEST-EFFORT
+  components:
+  - demo-bridge-host
+  conditions: 'that every issue and Alert is made: they are not tried again after GitHub or the broker refuses. Boundary:
+    demo-bridge-host; the decision itself is retried by the bridge. Basis: stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: documented
+    source: 'README section How it works: the issue and the Alert are not tried again'
+- id: D-BROKER-TENANT-WRITERS
+  components:
+  - demo-api
+  - demo-bridge-host
+  - demo-github
+  conditions: 'protection against holders of the broker tenant key: they can create reports past Turnstile and the limits,
+    resolve reviews and name reviewedBy, mark any text as a prepared report so it goes into a public issue, store decision
+    ids that the Worker puts into Pointsman paths, and create a report without a readable createdAt, which the cleanup never
+    deletes. Boundary: demo-api, demo-bridge-host, demo-github; the engine''s D-BRIDGE-BROKER-ACCESS-CONTROL. Basis: stated'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: documented
+    source: 'README How it works item 7: any app that writes the result resolves the review'
+- id: D-GITHUB-ISSUES-KEPT
+  components:
+  - demo-github
+  - demo-cleanup
+  conditions: 'deletion of issues: the cleanup closes them, and their text and comments stay public on GitHub. Boundary: demo-cleanup,
+    demo-github; the repository''s prepared texts, or any text a tenant writer marked as prepared (D-BROKER-TENANT-WRITERS).
+    Basis: stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: documented
+    source: 'README section Limits: the issues, closed'
+- id: D-DELETION-EXCEPTIONS
+  components:
+  - demo-api
+  - demo-cleanup
+  conditions: 'deletion of everything the hourly run misses. Outside the broker and KV: messages in the dead-letter queue
+    up to its retention, platform request logs, work orders from scripts/work-order.mjs, an issue that GitHub refused to close
+    until its KV record expired, and the visitor counters for two days. In the broker: a Task whose delete failed once, which
+    stays there. Boundary: demo-cleanup, demo-api. Basis: stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: documented
+    source: README sections How it works and Limits
+- id: D-MODEL-ACCURACY
+  components:
+  - demo-api
+  conditions: 'that a prepared report keeps giving its expected action after a model update. Boundary: demo-api; the weekly
+    examples check finds a miss. Basis: stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: documented
+    source: README section Examples check
+- id: D-BUILD-DEPENDENCIES
+  components:
+  - demo-build
+  conditions: 'review of npm packages beyond the lockfile and Dependabot''s cooldown. Boundary: demo-build. Basis: absence'
+  tier: security-critical
+  false_friend: false
+  provenance:
+    kind: documented
+    source: .github/dependabot.yml comments
+- id: D-PUBLIC-IDENTIFIERS
+  components:
+  - demo-api
+  - demo-build
+  conditions: 'secrecy of the settings in wrangler.jsonc (the GitHub App and installation ids, the Pointsman and broker URLs,
+    the tenant name) and of what /api/config serves. Boundary: demo-build, demo-api; secrets are the README''s list. Basis:
+    stated'
+  tier: correctness-only
+  false_friend: false
+  provenance:
+    kind: documented
+    source: wrangler.jsonc vars
+downstream_responsibilities:
+- id: keep-free-text-off
+  component: demo-api
+  statement: 'Keep free text off in production by not setting TURNSTILE_SECRET there: it is development only until issue 125
+    is decided, and switching it on revises this model'
+  enforces:
+  - treat-report-text-untrusted
+  - D-PROMPT-INJECTION
+  - D-REPORTS-PUBLIC
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: keep-build-settings
+  component: demo-build
+  statement: Keep the Worker's secrets and the Workers Builds settings as the README lists them, with preview builds off
+  enforces:
+  - operator-build-settings
+  - P-CI-NO-SECRETS-ON-PR
+  provenance:
+    kind: documented
+    source: "README\n  section Deployment"
+- id: limit-broker-key
+  component: demo-bridge-host
+  statement: Give the broker tenant key only to apps that may publish reports
+  enforces:
+  - D-BROKER-TENANT-WRITERS
+  provenance:
+    kind: documented
+    source: README How it works item 7
+- id: limit-github-app
+  component: demo-github
+  statement: Keep the GitHub App limited to Issues on this repository
+  enforces:
+  - P-NO-VISITOR-TEXT-TO-GITHUB
+  provenance:
+    kind: documented
+    source: src/github.ts header comment
+- id: decide-reviewers
+  component: demo-github
+  statement: 'Decide who may review: organisation members and collaborators are reviewers today; issue 169 narrows it'
+  enforces:
+  - D-REVIEW-WRITE-ACCESS
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: operator-settings
+  component: demo-build
+  statement: Rules on main and settings outside the repository are operator configuration; required CI checks are issue 170
+  enforces:
+  - P-CI-NO-SECRETS-ON-PR
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: platform-body-limit
+  component: demo-api
+  statement: Request bodies are bounded by the Cloudflare platform's request size limit
+  enforces:
+  - platform-body-limit
+  - D-BODY-SIZE
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: no-personal-data-visitors
+  component: demo-api
+  statement: Visitors write no personal data
+  enforces:
+  - no-personal-data
+  provenance:
+    kind: documented
+    source: README section Limits
+- id: readers-untrusted
+  component: demo-bridge-host
+  statement: Apps that read the broker or the API treat report text and the Alert description as untrusted
+  enforces:
+  - treat-report-text-untrusted
+  provenance:
+    kind: documented
+    source: issue 125
+- id: cors-not-access-control
+  component: demo-api
+  statement: Anyone who builds on the API does not use its CORS answers as access control
+  enforces:
+  - cors-not-access-control
+  - D-CORS-NOT-ACCESS-CONTROL
+  provenance:
+    kind: maintainer
+    date: 2026-12
+known_misuses:
+- id: M-FREE-TEXT-ON
+  components:
+  - demo-api
+  pattern: 'switching free text on in production before issue 125 is decided, including setting only TURNSTILE_SECRET: the
+    page then still hides the form, but the API accepts free text'
+  safer_alternative: decide issue 125 and revise this model first, or keep free text off
+  provenance:
+    kind: maintainer
+    date: 2026-12
+- id: M-PREVIEW-BUILDS
+  components:
+  - demo-build
+  pattern: turning on preview builds in Workers Builds
+  safer_alternative: keep preview builds off
+  provenance:
+    kind: documented
+    source: README section Deployment
+- id: M-NEW-WORKER-ROUTE
+  components:
+  - demo-api
+  pattern: adding a route to the Worker without listing it in run_worker_first and isWorkerPath
+  safer_alternative: keep the two lists in step
+  provenance:
+    kind: documented
+    source: src/index.ts comment on isWorkerPath
+- id: M-HTML-FROM-DATA
+  components:
+  - demo-page
+  pattern: putting API data into the page with innerHTML
+  safer_alternative: use el() from safe.js
+  provenance:
+    kind: documented
+    source: site/safe.js header comment
+- id: M-LINKED-ENGINE
+  components:
+  - demo-build
+  pattern: deploying with engine/ linked to a local checkout
+  safer_alternative: remove the engine/ link, then run pnpm engine for the pinned commit; with the link in place pnpm engine
+    keeps it
+  provenance:
+    kind: documented
+    source: 'scripts/fetch-engine.mjs comment: a link is for development'
+known_non_findings:
+- id: KNF-PUBLIC-READ-API
+  components:
+  - demo-api
+  symptom: info-leak
+  tool_pattern: the API returns other visitors' reports, locations and NGSI-LD data without authentication
+  conditions: the data is a report of the last day and its decisions; no secret or token is in the answer
+  discharged_by:
+  - D-REPORTS-PUBLIC
+  provenance:
+    kind: documented
+    source: issue 125
+- id: KNF-PUBLIC-IDENTIFIERS
+  components:
+  - demo-api
+  - demo-build
+  symptom: info-leak
+  tool_pattern: the GitHub App id, installation id, broker URL, tenant name or Turnstile site key is public
+  conditions: the value is one of those in wrangler.jsonc or /api/config, not a secret of the README's list
+  discharged_by:
+  - D-PUBLIC-IDENTIFIERS
+  provenance:
+    kind: documented
+    source: README section Setup
+dispositions:
+- VALID
+- VALID-HARDENING
+- 'OUT-OF-MODEL: trusted-input'
+- 'OUT-OF-MODEL: adversary-not-in-scope'
+- 'OUT-OF-MODEL: unsupported-component'
+- 'OUT-OF-MODEL: non-default-build'
+- 'OUT-OF-MODEL: dependency-contract'
+- 'BY-DESIGN: property-disclaimed'
+- KNOWN-NON-FINDING
+- MODEL-GAP
+disposition_precedence:
+- KNOWN-NON-FINDING
+- 'OUT-OF-MODEL: unsupported-component'
+- 'OUT-OF-MODEL: non-default-build'
+- 'OUT-OF-MODEL: dependency-contract'
+- 'OUT-OF-MODEL: trusted-input'
+- 'OUT-OF-MODEL: adversary-not-in-scope'
+- 'BY-DESIGN: property-disclaimed'
+- VALID
+- VALID-HARDENING
+- MODEL-GAP
+disposition_statuses:
+- closed
+- provisional
+- escalated

@@ -191,7 +191,8 @@ Same origin as the page; other origins must be listed in `ALLOWED_ORIGINS`.
 
 ## Limits
 
-- Prepared reports by default; free text only with Cloudflare Turnstile
+- Prepared reports only in production. Free text is for development only
+  until issue #125 is decided; it needs Cloudflare Turnstile
   (`TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET`), at most 300 characters, inside
   the demo area.
 - 10 reports per visitor and minute; `DAILY_LIMIT` reports a day (UTC). A report
@@ -236,7 +237,7 @@ Settings are in [wrangler.jsonc](wrangler.jsonc). Secrets (`wrangler secret put 
 | `NOTIFY_SECRET` | Random; every subscription sends it (`scripts/setup.mjs`) |
 | `GITHUB_WEBHOOK_SECRET` | 1Password `pointsman` / `pointsman-demo-roads-github-app` (field `credential`) |
 | `GITHUB_APP_PRIVATE_KEY` | Same item, the private key converted to PKCS#8: `openssl pkcs8 -topk8 -nocrypt` |
-| `TURNSTILE_SECRET` | Optional |
+| `TURNSTILE_SECRET` | Optional, development only (free text, see #125) |
 
 The two queues are created once in the Cloudflare account:
 `wrangler queues create pointsman-demo-bridge` and
